@@ -2,6 +2,8 @@
    Sprite pixel art pré-renderizado do mascote atual (9 estados) + CSS de
    animação escopado em .hail-mascot. Comportamento aleatório: andar, correr,
    idle, acenar, pular, esperar, revisar tablet e tropeçar raramente.
+   Evento raro: comer as letras do logo "Hail Games" uma a uma (chance
+   baixa por ciclo, aquecimento e cooldown por sessão; letras voltam).
    Desligável em Configurações → Movimento e efeitos (hail-mascote-enabled,
    padrão ligado). Movimento reduzido (sistema ou preferência) oculta.
    pointer-events: none — nunca bloqueia logo, links ou busca. */
@@ -13,7 +15,72 @@
   var KEY = "hail-mascote-enabled";
   var host = null, el = null, flipEl = null;
   var x = 0, dir = 1, action = "idle", raf = 0, timer = 0, gen = 0, lastT = 0;
-  var targetX = 0, speed = 0, endsAt = 0;
+  var targetX = 0, speed = 0, endsAt = 0, y = 0;
+
+  /* --- Evento raro: comer o logo "Hail Games" ---
+     Chance de 2,5% a cada decisão de comportamento (decisão a cada
+     ~3s no celular e ~7s no desktop, onde andar demora mais =>
+     espera média de ~2min no celular e ~4-5min no desktop), nunca
+     nos primeiros
+     20s da página e no máximo 1x a cada 5min por sessão (session-
+     Storage, vale ao trocar de página). Raro o bastante para ser
+     surpresa, sem virar rotina nem atrapalhar a leitura. */
+  var EAT_CHANCE = 0.025, EAT_WARMUP = 20000, EAT_COOLDOWN = 300000;
+  var pageStart = Date.now();
+  var eating = false, eatIdx = 0, eatLetters = [];
+  var logoLink = null, logoTextEl = null, logoOrigText = "", eatMark = null;
+  var logoSplit = false, logoOrigAria = null, eatMarked = false, lastEatLocal = 0;
+  var eatLogoRight = 0, lastWinW = window.innerWidth || 0, eatSuppressUntil = 0;
+  var eatShadow = null, eatHostH = 64, eatMouth = { x: 0, y: 0 }, eatCount = 0, eatPaused = false;
+  var EAT_CSS = [
+    ".hail-mascot.hm-eat-move{transition:transform .19s cubic-bezier(.34,1.3,.64,1)}",
+    ".hail-mascot .head{transition:transform .16s ease}",
+    ".hail-mascot.hm-look .head{transform:rotate(-8deg) translate(-2px,1px)}",
+    ".hail-mascot.hm-look-r .head{transform:rotate(8deg) translate(2px,1px)}",
+    ".hail-mascot.hm-anticipate .head{transform:rotate(6deg) translate(3px,-2px)}",
+    ".hail-mascot.hm-look.st-waving .head{animation:none;transform:rotate(-8deg) translate(-2px,1px)}",
+    ".hail-mascot.hm-chew .head{animation:hmChew .36s steps(2,end) 1}",
+    "@keyframes hmChew{0%{transform:rotate(6deg) translate(3px,-2px)}32%{transform:rotate(-10deg) translate(-5px,4px)}55%{transform:rotate(-3deg) translate(-1px,1px)}78%{transform:rotate(-7deg) translate(-3px,3px)}100%{transform:rotate(0) translate(0,0)}}",
+    ".hail-mascot.hm-chew .upper{animation:hmSquash .36s steps(2,end) 1}",
+    "@keyframes hmSquash{0%{transform:translateY(0) scale(1,1)}40%{transform:translateY(3px) scale(1.04,.94)}100%{transform:translateY(0) scale(1,1)}}",
+    ".hail-mascot .bob{transform-box:view-box;transform-origin:56px 84px}",
+    ".hail-mascot.hm-belly .bob{transform:scale(var(--hm-belly,1),1);transition:transform .35s ease}",
+    ".hail-mascot .arm-r{transition:transform .15s ease}",
+    ".hail-mascot.hm-hold .arm-r{animation:none;transform:rotate(-16deg) translate(2px,-3px)}",
+    ".hail-mascot.hm-full .bot{animation:hmFull .55s ease-in-out 1}",
+    "@keyframes hmFull{0%{transform:scale(1,1)}30%{transform:scale(1.08,.9)}55%{transform:scale(.97,1.05)}78%{transform:scale(1.03,.97)}100%{transform:scale(1,1)}}",
+    ".hail-mascot.hm-eat-move .shadow,.hail-mascot.hm-eat-move .shadow-rim{opacity:0}",
+    ".hm-ground-shadow{position:absolute;bottom:0;height:6px;border-radius:50%;z-index:4;",
+    "background:radial-gradient(ellipse at center,rgba(0,0,0,.38),rgba(0,0,0,0) 70%);",
+    "pointer-events:none;opacity:0;transition:opacity .15s ease,left .19s cubic-bezier(.34,1.3,.64,1),width .19s ease}",
+    ".hm-eat-mark{position:absolute;top:-15px;right:0;z-index:6;background:#ffd400;color:#111;",
+    "border:1.5px solid #111;border-radius:999px;padding:0 6px;font:900 13px/1.5 system-ui,sans-serif;",
+    "animation:hmPop .3s cubic-bezier(.34,1.56,.64,1) both}",
+    ".hm-letter{display:inline-block;transform-origin:50% 62%;will-change:transform,opacity}",
+    ".hm-letter.hm-shake{animation:hmShake .16s steps(2,end) 1}",
+    "@keyframes hmShake{0%{transform:translate(0,0) rotate(0)}25%{transform:translate(1px,-1px) rotate(6deg)}50%{transform:translate(-1px,1px) rotate(-6deg)}75%{transform:translate(1px,0) rotate(3deg)}100%{transform:translate(0,0) rotate(0)}}",
+    ".hm-letter.hm-shake,.hm-letter.hm-eaten{position:relative;z-index:6}",
+    ".hm-letter.hm-eaten{animation:hmSwallow .19s ease-in both}",
+    "@keyframes hmSwallow{0%{opacity:1;transform:translate(0,0) scale(1) rotate(0)}",
+    "45%{opacity:1;transform:translate(calc(var(--mx,0px)*.45),calc(var(--my,0px)*.45 - 7px)) scale(.7) rotate(-11deg)}",
+    "100%{opacity:0;transform:translate(var(--mx,0px),var(--my,0px)) scale(.05) rotate(17deg)}}",
+    ".hm-letter.hm-regrow{animation:hmRegrow .42s cubic-bezier(.34,1.4,.64,1) both}",
+    "@keyframes hmRegrow{0%{opacity:0;transform:scale(.1) translateY(6px);filter:drop-shadow(0 0 0 rgba(255,212,0,0))}",
+    "45%{opacity:1;transform:scale(1.32) translateY(-2px);filter:drop-shadow(0 0 7px rgba(255,212,0,.95))}",
+    "68%{transform:scale(.92);filter:drop-shadow(0 0 4px rgba(255,212,0,.55))}",
+    "85%{transform:scale(1.07)}100%{opacity:1;transform:scale(1);filter:drop-shadow(0 0 0 rgba(255,212,0,0))}}",
+    "@keyframes hmPop{0%{opacity:0;transform:scale(.2) translateY(4px)}60%{opacity:1;transform:scale(1.2)}100%{opacity:1;transform:scale(1)}}",
+    ".hm-crumb{position:absolute;width:4px;height:4px;z-index:6;pointer-events:none;",
+    "animation:hmCrumb .62s ease-out both}",
+    "@keyframes hmCrumb{0%{opacity:1;transform:translate(0,0) rotate(0)}",
+    "38%{opacity:1;transform:translate(calc(var(--dx)*.62),calc(var(--dy)*.3 - 9px)) rotate(80deg)}",
+    "100%{opacity:0;transform:translate(var(--dx),calc(var(--dy) + 18px)) rotate(190deg)}}",
+    ".hm-heart{position:absolute;z-index:6;pointer-events:none;color:#f5b301;font-size:13px;line-height:1;",
+    "text-shadow:1px 0 0 #111,-1px 0 0 #111,0 1px 0 #111,0 -1px 0 #111;",
+    "animation:hmHeart 1.2s ease-out both}",
+    "@keyframes hmHeart{0%{opacity:0;transform:translateY(5px) scale(.6) rotate(-6deg)}25%{opacity:1}",
+    "100%{opacity:0;transform:translateY(-30px) scale(1.15) rotate(7deg)}}"
+  ].join("\n");
 
   function pref(key, fallback) {
     try {
@@ -32,7 +99,16 @@
   function maxX() { return Math.max(0, hostWidth() - mascotWidth() - 2); }
   function clampX(v) { return Math.max(2, Math.min(maxX(), v)); }
   function render() {
-    if (el) el.style.transform = "translate3d(" + Math.round(x) + "px,0,0)";
+    if (el) el.style.transform = "translate3d(" + Math.round(x) + "px," + Math.round(y) + "px,0)";
+    if (eatShadow) {
+      /* Sombra de contato no chão da barra: quanto mais alto ele está
+         mastigando, menor e mais fraca — lê como peso/apoio, não voo. */
+      var lift = Math.min(1, Math.max(0, -y / 14));
+      var w = mascotWidth();
+      eatShadow.style.left = Math.round(x + w * (0.14 + lift * 0.1)) + "px";
+      eatShadow.style.width = Math.round(w * (0.72 - lift * 0.24)) + "px";
+      eatShadow.style.opacity = eating ? String(0.9 - lift * 0.45) : "0";
+    }
   }
   function setSprite(state) {
     if (!el) return;
@@ -63,7 +139,9 @@
     if (x <= 2 || x >= maxX()) done = true;
     x = clampX(x);
     render();
-    if (done) { raf = 0; lastT = 0; if (timer) { clearTimeout(timer); timer = 0; } afterMove(); return; }
+    if (done) { raf = 0; lastT = 0; if (timer) { clearTimeout(timer); timer = 0; }
+      if (eating && action === "eat-approach") { eatArrive(); return; }
+      afterMove(); return; }
     raf = requestAnimationFrame(function (tt) { if (g === gen) moveLoop(tt); });
   }
 
@@ -110,6 +188,7 @@
 
   function next() {
     if (!el || document.hidden) return;
+    if (canEat() && Math.random() < EAT_CHANCE) { startEat(false); return; }
     var roll = Math.random();
     if (roll < 0.42) startMove("walk");
     else if (roll < 0.54) startMove("running");
@@ -120,7 +199,383 @@
     else stationary("review", rand(3400, 4800));
   }
 
+  /* ---------- evento: comer o logo ---------- */
+  function lastEatAt() {
+    var stored = 0;
+    try { stored = +window.sessionStorage.getItem("hail-mascote-eat-at") || 0; }
+    catch (e) { stored = 0; }
+    return Math.max(stored, lastEatLocal);
+  }
+  function markEat() {
+    lastEatLocal = Date.now();
+    try { window.sessionStorage.setItem("hail-mascote-eat-at", String(lastEatLocal)); }
+    catch (e) { /* sem sessionStorage: cooldown vale só nesta página */ }
+  }
+  function findLogoText() {
+    return document.querySelector(".site-header .logo .logo-text");
+  }
+  function canEat() {
+    if (!el || eating || document.hidden || !enabled() || reduced()) return false;
+    var now = Date.now();
+    if (now - pageStart < EAT_WARMUP) return false;
+    if (now - lastEatAt() < EAT_COOLDOWN) return false;
+    if (now < eatSuppressUntil) return false; /* graça pós-abort */
+    if (document.querySelector(".hs-overlay.is-open, .mobile-nav.is-open")) return false;
+    var lt = findLogoText();
+    if (!lt || lt.textContent.trim().length < 3) return false;
+    var link = lt.parentNode;
+    while (link && link.tagName !== "A") link = link.parentNode;
+    if (link && document.activeElement === link) return false;
+    return true;
+  }
+
+  function splitLogo() {
+    logoSplit = true;
+    logoOrigText = logoTextEl.textContent;
+    var hostRect = host.getBoundingClientRect();
+    var logoRect = logoTextEl.getBoundingClientRect();
+    /* Acessibilidade: link mantém nome íntegro; letras somem só do visual. */
+    logoOrigAria = logoLink ? logoLink.getAttribute("aria-label") : null;
+    if (logoLink) logoLink.setAttribute("aria-label", logoOrigText.trim());
+    logoTextEl.setAttribute("aria-hidden", "true");
+    logoTextEl.textContent = "";
+    logoTextEl.style.display = "inline-block";
+    logoTextEl.style.width = Math.ceil(logoRect.width) + "px";
+    eatLetters = [];
+    var chars = logoOrigText.split("");
+    for (var i = 0; i < chars.length; i++) {
+      var s = document.createElement("span");
+      s.className = "hm-letter";
+      s.textContent = chars[i] === " " ? " " : chars[i];
+      logoTextEl.appendChild(s);
+      eatLetters.push({ el: s, ch: chars[i], cx: 0, cy: 0 });
+    }
+    /* Trava a largura de cada letra: zero pulo de layout ao comer.
+       Lê todas as medidas antes de escrever (sem layout thrash). */
+    var rects = eatLetters.map(function (L) { return L.el.getBoundingClientRect(); });
+    for (var j = 0; j < eatLetters.length; j++) {
+      eatLetters[j].el.style.width = rects[j].width + "px";
+      eatLetters[j].cx = rects[j].left - hostRect.left + rects[j].width / 2;
+      eatLetters[j].cy = rects[j].top - hostRect.top + rects[j].height / 2;
+    }
+    var lastR = rects[rects.length - 1];
+    eatLogoRight = lastR.left - hostRect.left + lastR.width;
+    eatHostH = hostRect.height || 64;
+  }
+
+  function restoreLogo() {
+    if (eatMark && eatMark.parentNode) eatMark.parentNode.removeChild(eatMark);
+    eatMark = null;
+    if (eatShadow && eatShadow.parentNode) eatShadow.parentNode.removeChild(eatShadow);
+    eatShadow = null;
+    if (host) {
+      var junk = host.querySelectorAll(".hm-crumb, .hm-heart");
+      for (var i = 0; i < junk.length; i++) {
+        if (junk[i].parentNode) junk[i].parentNode.removeChild(junk[i]);
+      }
+    }
+    if (logoTextEl && logoSplit) {
+      logoTextEl.textContent = logoOrigText;
+      logoTextEl.removeAttribute("aria-hidden");
+      logoTextEl.style.width = "";
+      logoTextEl.style.display = "";
+    }
+    if (logoLink && logoSplit) {
+      if (logoOrigAria === null) logoLink.removeAttribute("aria-label");
+      else logoLink.setAttribute("aria-label", logoOrigAria);
+    }
+    logoSplit = false;
+    logoOrigAria = null;
+    eatLetters = [];
+    logoTextEl = null;
+    logoLink = null;
+  }
+
+  function abortEat() {
+    if (!eating) return;
+    eating = false;
+    stopLoops(); /* fases encadeadas órfãs nunca revivem pós-abort */
+    eatSuppressUntil = Date.now() + 30000;
+    y = 0;
+    if (el) {
+      el.classList.remove("hm-look");
+      el.classList.remove("hm-look-r");
+      el.classList.remove("hm-chew");
+      el.classList.remove("hm-full");
+      el.classList.remove("hm-hold");
+      el.classList.remove("hm-anticipate");
+      el.classList.remove("hm-belly");
+      el.classList.remove("hm-eat-move");
+      el.style.setProperty("--hm-belly", "1");
+      render();
+    }
+    eatCount = 0; eatPaused = false;
+    restoreLogo();
+  }
+
+  function crumbs() {
+    if (!host) return;
+    var colors = ["#ffd400", "#f59e0b", "#d93a22", "#111111"];
+    for (var i = 0; i < 7; i++) {
+      var c = document.createElement("span");
+      c.className = "hm-crumb";
+      c.setAttribute("aria-hidden", "true");
+      /* Migalha sai da boca (não do centro da letra) e cai com gravidade. */
+      c.style.left = Math.round(eatMouth.x + rand(-3, 3)) + "px";
+      c.style.top = Math.round(eatMouth.y + rand(-2, 3)) + "px";
+      var sz = Math.round(rand(3, 5));
+      c.style.width = sz + "px"; c.style.height = sz + "px";
+      if (i % 3 === 2) c.style.borderRadius = "50%";
+      c.style.background = colors[i % colors.length];
+      c.style.setProperty("--dx", Math.round(rand(-22, 14)) + "px");
+      c.style.setProperty("--dy", Math.round(rand(2, 16)) + "px");
+      host.appendChild(c);
+      (function (node) {
+        setTimeout(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }, 700);
+      })(c);
+    }
+  }
+
+  function hearts() {
+    if (!host || !el) return;
+    for (var i = 0; i < 5; i++) {
+      var h = document.createElement("span");
+      h.className = "hm-heart";
+      h.setAttribute("aria-hidden", "true");
+      h.textContent = "♥";
+      h.style.left = Math.round(x + mascotWidth() * (0.12 + i * 0.19)) + "px";
+      h.style.bottom = Math.round(mascotWidth() * 0.82) + "px";
+      h.style.animationDelay = (i * 0.13) + "s";
+      h.style.fontSize = Math.round(rand(11, 16)) + "px";
+      host.appendChild(h);
+      (function (node) {
+        setTimeout(function () {
+          if (node.parentNode) node.parentNode.removeChild(node);
+        }, 1500);
+      })(h);
+    }
+  }
+
+  function startEat(force) {
+    if (!el || eating || document.hidden) return false;
+    if (!force && !canEat()) return false;
+    logoTextEl = findLogoText();
+    if (!logoTextEl || logoTextEl.textContent.trim().length < 3) return false;
+    logoLink = logoTextEl.parentNode;
+    while (logoLink && logoLink.tagName !== "A") logoLink = logoLink.parentNode;
+    stopLoops();
+    eating = true;
+    action = "eat-notice";
+    eatMarked = false; eatCount = 0; eatPaused = false;
+    logoOrigText = logoTextEl.textContent;
+    /* Percebe o logo: para, olha para ele, "!" de ideia. */
+    var hostRect = host.getBoundingClientRect();
+    var logoRect = logoTextEl.getBoundingClientRect();
+    var logoCx = logoRect.left - hostRect.left + logoRect.width / 2;
+    dir = logoCx >= x + mascotWidth() / 2 ? 1 : -1;
+    setSprite("idle");
+    el.classList.add(dir > 0 ? "hm-look-r" : "hm-look");
+    eatMark = document.createElement("span");
+    eatMark.className = "hm-eat-mark";
+    eatMark.textContent = "!";
+    el.appendChild(eatMark);
+    schedule(550, eatApproach);
+    return true;
+  }
+
+  function eatApproach() {
+    if (eatMark && eatMark.parentNode) eatMark.parentNode.removeChild(eatMark);
+    eatMark = null;
+    el.classList.remove("hm-look");
+    el.classList.remove("hm-look-r");
+    splitLogo();
+    var last = eatLetters[eatLetters.length - 1];
+    targetX = clampX(last.cx - mascotWidth() * 0.62);
+    dir = targetX >= x ? 1 : -1;
+    /* Corrida cômica: chega em ~1,2s típico, até ~2,2s do canto oposto. */
+    speed = Math.max(95, Math.min(480, Math.abs(targetX - x) / 1.2));
+    action = "eat-approach";
+    setSprite(dir > 0 ? "run-right" : "run-left");
+    lastT = 0;
+    var g = gen;
+    raf = requestAnimationFrame(function (tt) { if (g === gen) moveLoop(tt); });
+  }
+
+  function eatArrive() {
+    action = "eat-chew";
+    dir = -1;
+    setSprite("idle");
+    el.classList.add("hm-eat-move");
+    el.classList.add("hm-belly");
+    if (!eatShadow && host) {
+      eatShadow = document.createElement("span");
+      eatShadow.className = "hm-ground-shadow";
+      eatShadow.setAttribute("aria-hidden", "true");
+      host.appendChild(eatShadow);
+    }
+    eatIdx = eatLetters.length - 1;
+    chewNext();
+  }
+
+  function chewLift() {
+    /* Eleva o mascote para a boca ficar na altura das letras
+       (sem isso a letra some na testa/antena, pior no celular). */
+    return -Math.round(mascotWidth() * 0.23);
+  }
+
+  function letterTime(ch) {
+    /* Ritmo comédia: letra larga demora, "i"/"l" é rapidinho. */
+    if (ch === "i" || ch === "l" || ch === "I") return rand(195, 235);
+    if (ch === "H" || ch === "G" || ch === "m" || ch === "w" || ch === "M") return rand(335, 395);
+    return rand(265, 315);
+  }
+
+  function mouthPoint() {
+    /* Boca real do sprite frontal: centro (viewBox ~55,35 de 112x96).
+       Corpo fica à direita da letra; ela voa para a esquerda até a boca. */
+    var w = mascotWidth(), h = w * 96 / 112;
+    eatMouth.x = x + w * 0.49 - w * 0.03; /* -3%: cabeça avança no chew */
+    eatMouth.y = eatHostH - 1 - h * 0.56 + y;
+    return eatMouth;
+  }
+
+  function chewNext() {
+    if (!eating) return;
+    if (eatIdx < 0) { eatFinish(); return; }
+    var L = eatLetters[eatIdx];
+    if (L.ch === " ") {
+      /* Pulinho sobre o espaço entre as palavras, pousando do outro lado. */
+      x = clampX(L.cx - mascotWidth() * 0.62);
+      y = chewLift() - 9;
+      render();
+      schedule(160, function () {
+        y = -2; /* pousa: peso na barra antes da próxima palavra */
+        render();
+        schedule(80, function () { eatIdx--; chewNext(); });
+      });
+      return;
+    }
+    if (eatIdx === 0 && !eatPaused) {
+      /* Pausa cômica antes da última letra: olha para o visitante. */
+      eatPaused = true;
+      y = -2;
+      render();
+      el.classList.remove("hm-hold");
+      el.classList.add("hm-look-r");
+      eatMark = document.createElement("span");
+      eatMark.className = "hm-eat-mark";
+      eatMark.textContent = "\u2026";
+      el.appendChild(eatMark);
+      schedule(480, function () {
+        if (eatMark && eatMark.parentNode) eatMark.parentNode.removeChild(eatMark);
+        eatMark = null;
+        el.classList.remove("hm-look-r");
+        chewNext();
+      });
+      return;
+    }
+    var total = letterTime(L.ch);
+    x = clampX(L.cx - mascotWidth() * 0.62);
+    y = chewLift();
+    render();
+    el.classList.add("hm-hold"); /* bracinho erguido de empolgação */
+    el.classList.add("hm-anticipate"); /* recuo curto antes da mordida */
+    schedule(total * 0.3, function () {
+      if (!eatMarked) { eatMarked = true; markEat(); }
+      el.classList.remove("hm-anticipate");
+      L.el.classList.add("hm-shake");
+      el.classList.remove("hm-chew");
+      void el.offsetWidth;
+      el.classList.add("hm-chew");
+      y = chewLift() + 2; /* peso afunda na mordida */
+      render();
+      mouthPoint();
+      crumbs();
+      schedule(total * 0.34, function () {
+        /* Engole: a letra voa em curva para a boca encolhendo. */
+        L.el.classList.remove("hm-shake");
+        mouthPoint();
+        L.el.style.setProperty("--mx", Math.round(eatMouth.x - L.cx) + "px");
+        L.el.style.setProperty("--my", Math.round(eatMouth.y - L.cy) + "px");
+        L.el.classList.add("hm-eaten");
+        eatCount++;
+        el.style.setProperty("--hm-belly", String(1 + Math.min(0.05, eatCount * 0.006)));
+        y = chewLift() - 4; /* pulinho de engolir */
+        render();
+        schedule(total * 0.36, function () {
+          el.classList.remove("hm-chew");
+          el.classList.remove("hm-hold");
+          y = -2; /* desce e apoia na barra entre letras (anti-flutuação) */
+          render();
+          schedule(60, function () { eatIdx--; chewNext(); });
+        });
+      });
+    });
+  }
+
+  function eatFinish() {
+    action = "eat-full";
+    y = 0;
+    render(); /* pousa na barra para a barriga cheia e o pulo */
+    setSprite("idle");
+    el.classList.add("hm-eat-move");
+    el.classList.add("hm-belly");
+    el.classList.add("hm-full");
+    hearts();
+    schedule(480, function () {
+      el.classList.remove("hm-full");
+      setSprite("jumping");
+      el.classList.add("hm-eat-move");
+      el.classList.add("hm-belly");
+      schedule(800, regrowLogo);
+    });
+  }
+
+  function regrowLogo() {
+    action = "eat-regrow";
+    setSprite("waving");
+    el.classList.add("hm-eat-move");
+    el.classList.add("hm-look"); /* apresenta o logo renascendo */
+    el.classList.add("hm-belly");
+    void el.offsetWidth; /* nó .bob novo nasce cheio; murcha anima depois */
+    schedule(70, function () { el.style.setProperty("--hm-belly", "1"); });
+    x = clampX(eatLogoRight + 26);
+    y = 0;
+    render();
+    var i = 0;
+    schedule(200, function step() {
+      if (!eating) return;
+      if (i >= eatLetters.length) { schedule(220, endEat); return; }
+      eatLetters[i].el.classList.remove("hm-eaten");
+      eatLetters[i].el.classList.add("hm-regrow");
+      i++;
+      schedule(70, step);
+    });
+  }
+
+  function endEat() {
+    restoreLogo();
+    eating = false;
+    y = 0;
+    if (el) {
+      el.classList.remove("hm-eat-move");
+      el.classList.remove("hm-chew");
+      el.classList.remove("hm-hold");
+      el.classList.remove("hm-anticipate");
+      el.classList.remove("hm-belly");
+      el.classList.remove("hm-look");
+      el.style.setProperty("--hm-belly", "1");
+      render();
+    }
+    eatCount = 0; eatPaused = false;
+    action = "idle";
+    next();
+  }
+
   function destroy() {
+    abortEat();
     stopLoops();
     if (el && el.parentNode) el.parentNode.removeChild(el);
     el = null; flipEl = null; host = null;
@@ -136,7 +591,7 @@
       if (!document.getElementById("hail-mascote-css")) {
         var st = document.createElement("style");
         st.id = "hail-mascote-css";
-        st.textContent = CSS;
+        st.textContent = CSS + "\n" + EAT_CSS;
         document.head.appendChild(st);
       }
       if (window.getComputedStyle(host).position === "static") host.style.position = "relative";
@@ -147,6 +602,16 @@
       flipEl.className = "hail-mascot-flip";
       el.appendChild(flipEl);
       host.appendChild(el);
+      /* Foco de teclado no logo encerra o evento e restaura as letras. */
+      var lt = findLogoText();
+      var link = lt ? lt.parentNode : null;
+      while (link && link.tagName !== "A") link = link.parentNode;
+      if (link && !link.dataset.hmEatFocus) {
+        link.dataset.hmEatFocus = "1";
+        link.addEventListener("focus", function () {
+          if (eating) { abortEat(); stopLoops(); next(); }
+        });
+      }
       x = clampX(rand(0.15, 0.8) * maxX());
       dir = Math.random() < 0.5 ? -1 : 1;
       render();
@@ -156,11 +621,19 @@
 
   document.addEventListener("visibilitychange", function () {
     if (!el) return;
-    if (document.hidden) { stopLoops(); }
+    if (document.hidden) { abortEat(); stopLoops(); }
     else { stopLoops(); next(); }
   });
   window.addEventListener("resize", function () {
     if (!el) return;
+    var w = window.innerWidth || 0;
+    var widthChanged = w !== lastWinW;
+    lastWinW = w;
+    if (eating) {
+      /* Resize só de altura (barra de URL, teclado) não mata o evento. */
+      if (widthChanged) { abortEat(); stopLoops(); if (!document.hidden) next(); }
+      return;
+    }
     x = clampX(x);
     render();
   });
@@ -180,7 +653,10 @@
   window.HailMascote = {
     init: init,
     destroy: destroy,
-    state: function () { return { action: action, x: Math.round(x), dir: dir, present: !!el }; }
+    eatLogo: function () { return startEat(true); },
+    state: function () {
+      return { action: action, x: Math.round(x), dir: dir, present: !!el, eating: eating };
+    }
   };
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
