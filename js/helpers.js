@@ -161,8 +161,8 @@
     var h3 = el("h3");
     var link = el("a", null, post.title);
     link.href = post.hasStaticPage === false
-      ? "post.html?slug=" + encodeURIComponent(post.slug)
-      : "posts/" + encodeURIComponent(post.slug) + ".html";
+      ? "/post.html?slug=" + encodeURIComponent(post.slug)
+      : "/posts/" + encodeURIComponent(post.slug) + ".html";
     h3.appendChild(link);
     body.appendChild(h3);
     body.appendChild(el("p", "card-summary", post.summary));
@@ -174,6 +174,14 @@
     time.setAttribute("datetime", post.date);
     meta.appendChild(time);
     meta.appendChild(el("span", null, post.readingTime + " min de leitura"));
+    /* Visualizações da postagem (contador agregado do Supabase); só
+       aparece quando o número veio — sem dado, sem elemento vazio. */
+    if (typeof post.pageViews === "number" && isFinite(post.pageViews)) {
+      var viewsLabel = window.HailSupabase && window.HailSupabase.formatViewsLabel
+        ? window.HailSupabase.formatViewsLabel(post.pageViews)
+        : "👁 " + formatViews(post.pageViews);
+      if (viewsLabel) meta.appendChild(el("span", "meta-views", viewsLabel));
+    }
     body.appendChild(meta);
 
     var foot = el("div", "card-foot");

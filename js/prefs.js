@@ -4,10 +4,11 @@
    - hail-reduce-motion: "1" → html[data-reduce-motion="1"] (desliga transições/animações e o canvas)
    - hail-nye-enabled: "0" desliga o efeito de ano novo (padrão: ligado no período)
    - hail-theme: "claro" (padrão) | "escuro" → html[data-theme="escuro"] (modo noturno)
+   - hail-mascote-enabled: "0" oculta o mascote da barra de navegação (padrão: ligado)
    Expõe window.HailPrefs para a tela de configurações. */
 (function () {
   "use strict";
-  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme"];
+  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme", "hail-mascote-enabled"];
 
   function get(key, fallback) {
     try {
@@ -70,6 +71,8 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#121418" : "#FFFFFF");
     root.setAttribute("data-nye-state", nyeState());
+    if (get("hail-mascote-enabled", "1") === "0") root.setAttribute("data-mascote", "off");
+    else root.removeAttribute("data-mascote");
   }
 
   apply();

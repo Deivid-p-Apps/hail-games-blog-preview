@@ -21,7 +21,7 @@
 
   if (slug && known) {
     if (heading) heading.textContent = "Redirecionando para o artigo…";
-    window.location.replace("posts/" + encodeURIComponent(slug) + ".html");
+    window.location.replace("/posts/" + encodeURIComponent(slug) + ".html");
     return;
   }
 
@@ -43,9 +43,9 @@
 
   function internalHref(url) {
     /* Links do corpo são relativos a posts/; o leitor vive na raiz. */
-    if (/^https:\/\//i.test(url)) return url;
+    if (/^https:\/\//i.test(url) || url.charAt(0) === "/") return url;
     if (url.indexOf("../") === 0) return url.slice(3);
-    return "posts/" + url;
+    return "/posts/" + url;
   }
 
   function renderBlock(article, b) {
@@ -140,7 +140,17 @@
     var meta = el("p", "meta");
     if (post.date && H) meta.appendChild(el("span", null, H.formatDatePT(post.date)));
     meta.appendChild(el("span", null, (post.readingTime || 2) + " min de leitura"));
+    var viewsSpan = el("span", "post-views");
+    viewsSpan.hidden = true;
+    meta.appendChild(viewsSpan);
     section.appendChild(meta);
+    /* Contador agregado: 1x por sessão, robôs não contam, falha some. */
+    if (window.HailSupabase && window.HailSupabase.incrementView) {
+      window.HailSupabase.incrementView(post.slug).then(function (total) {
+        var label = total == null ? null : window.HailSupabase.formatViewsLabel(total);
+        if (label) { viewsSpan.textContent = label; viewsSpan.hidden = false; }
+      });
+    }
     var article = el("article", "article-body");
     article.setAttribute("aria-label", "Texto do artigo");
     if (post.lead) article.appendChild(el("p", "lead-box", post.lead));

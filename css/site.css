@@ -413,6 +413,7 @@ margin-top: var(--sp-4);
 font-size: var(--fs-meta); color: var(--muted);
 }
 .post-meta b { color: var(--fg-soft); font-weight: 600; }
+.post-views, .meta-views { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .post-figure { margin: var(--sp-6) 0 0; }
 .post-figure img {
 width: 100%;

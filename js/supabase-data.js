@@ -185,6 +185,77 @@
   var POSTS_QUERY = "select=" + POST_FIELDS + "&status=eq.published&order=sort_order.asc&limit=200";
   var GAMES_QUERY = "select=title,video_title,video_id,views,method_key,method_label," +
     "chip_ref,platform_original,description,tags,sort_order&order=sort_order.asc&limit=500";
+  /* Contador agregado de visualizações: 1 linha por post (slug, views).
+     Leitura pública; escrita direta negada por RLS/grants — o incremento
+     só acontece pela RPC increment_post_view (SECURITY DEFINER, valida
+     slug de post publicado). Query leve, junto da leitura existente. */
+  var VIEWS_QUERY = "select=slug,views&order=slug.asc&limit=500";
+  var BOT_RE = /bot|crawl|spider|slurp|bingpreview|facebookexternalhit|embedly|whatsapp|telegrambot|discordbot|curl|wget|python-requests|go-http-client|httpclient|libwww/i;
+
+  function isBot() {
+    var nav = window.navigator || {};
+    if (nav.doNotTrack === "1" || window.doNotTrack === "1" || nav.globalPrivacyControl === true) return true;
+    return BOT_RE.test(String(nav.userAgent || ""));
+  }
+
+  function formatViewsLabel(n) {
+    var v = Number(n);
+    if (!isFinite(v) || v < 0) return null;
+    v = Math.floor(v);
+    return "👁 " + v.toLocaleString("pt-BR") + (v === 1 ? " visualização" : " visualizações");
+  }
+
+  function fetchViewCount(slug) {
+    if (!SLUG_RE.test(slug || "")) return Promise.resolve(null);
+    return fetchTable("post_views",
+      "select=views&slug=eq." + encodeURIComponent(slug) + "&limit=1"
+    ).then(function (rows) {
+      return rows.length && typeof rows[0].views === "number" ? rows[0].views : null;
+    }).catch(function () { return null; });
+  }
+
+  var viewInFlight = {};
+  var viewedInPage = {};
+  /* Conta 1 visualização por sessão por slug (sessionStorage; sem
+     storage, a trava em memória segura ao menos nesta página) e devolve
+     o total atual. Robôs/prévias e DNT/GPC não contam (mas veem o total).
+     Qualquer falha devolve null: o contador some, a página nunca quebra. */
+  function incrementView(slug) {
+    if (!SLUG_RE.test(slug || "") || typeof fetch !== "function") return Promise.resolve(null);
+    if (isBot()) return fetchViewCount(slug);
+    var key = "hail:viewed:" + slug;
+    var already = !!viewedInPage[slug];
+    try { already = already || !!window.sessionStorage.getItem(key); } catch (e) { /* trava em memória acima */ }
+    if (already) return fetchViewCount(slug);
+    if (viewInFlight[slug]) return viewInFlight[slug];
+    var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    var timer = controller ? setTimeout(function () { controller.abort(); }, TIMEOUT_MS) : null;
+    viewInFlight[slug] = fetch(SUPABASE_URL + "/rest/v1/rpc/increment_post_view", {
+      method: "POST",
+      headers: {
+        apikey: SUPABASE_PUBLISHABLE_KEY,
+        Authorization: "Bearer " + SUPABASE_PUBLISHABLE_KEY,
+        "Content-Type": "application/json",
+        Accept: "application/json"
+      },
+      body: JSON.stringify({ p_slug: slug }),
+      signal: controller ? controller.signal : undefined,
+      credentials: "omit",
+      keepalive: true
+    }).then(function (res) {
+      if (!res.ok) throw new Error("rpc HTTP " + res.status);
+      return res.json();
+    }).then(function (total) {
+      if (typeof total !== "number" || !isFinite(total)) return null;
+      viewedInPage[slug] = true;
+      try { window.sessionStorage.setItem(key, "1"); } catch (e) { /* ok */ }
+      return total;
+    }).catch(function () { return null; }).finally(function () {
+      if (timer) clearTimeout(timer);
+      delete viewInFlight[slug];
+    });
+    return viewInFlight[slug];
+  }
 
   function signature(items) {
     try { return JSON.stringify(items); } catch (e) { return ""; }
@@ -217,11 +288,30 @@
       if (changed) window.HAIL_GAMES = next;
       return { count: live.length, changed: changed };
     }).catch(function () { return { count: 0, changed: false }; });
-    inFlight = Promise.all([postsP, gamesP]).then(function (counts) {
+    var viewsP = fetchTable("post_views", VIEWS_QUERY).then(function (rows) {
+      var map = {};
+      rows.forEach(function (r) {
+        if (r && typeof r.slug === "string" && SLUG_RE.test(r.slug) &&
+            typeof r.views === "number" && isFinite(r.views)) map[r.slug] = r.views;
+      });
+      return map;
+    }).catch(function () { return null; });
+    inFlight = Promise.all([postsP, gamesP, viewsP]).then(function (counts) {
+      var viewsChanged = false;
+      var viewsMap = counts[2];
+      if (viewsMap && Array.isArray(window.HAIL_POSTS)) {
+        window.HAIL_POSTS.forEach(function (p) {
+          if (Object.prototype.hasOwnProperty.call(viewsMap, p.slug) &&
+              p.pageViews !== viewsMap[p.slug]) {
+            p.pageViews = viewsMap[p.slug];
+            viewsChanged = true;
+          }
+        });
+      }
       var result = {
         posts: counts[0].count,
         games: counts[1].count,
-        changed: counts[0].changed || counts[1].changed,
+        changed: counts[0].changed || counts[1].changed || viewsChanged,
         source: counts[0].count || counts[1].count ? "supabase" : "static"
       };
       window.HAIL_DATA_SOURCE = result.source;
@@ -250,6 +340,10 @@
     applyLive: applyLive,
     refresh: refresh,
     fetchPost: fetchPost,
+    incrementView: incrementView,
+    fetchViewCount: fetchViewCount,
+    formatViewsLabel: formatViewsLabel,
+    isBot: isBot,
     url: SUPABASE_URL
   };
 

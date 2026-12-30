@@ -235,10 +235,13 @@
       (p.categories || []).join("|"),
       p.readingTime,
       /* Destino do link do card (hasStaticPage só importa quando muda o href). */
-      p.hasStaticPage === false ? "post.html?slug=" + p.slug : "posts/" + p.slug + ".html",
+      p.hasStaticPage === false ? "/post.html?slug=" + p.slug : "/posts/" + p.slug + ".html",
       p.cover || null,
       p.coverSrcset || null,
-      p.videoId || null
+      p.videoId || null,
+      /* Contador de visualizações é visível no card: sem isto, a chegada
+         do pageViews pelo refresh não re-renderizaria a home. */
+      typeof p.pageViews === "number" ? p.pageViews : null
     ];
   }
   function gameVisibleSig(g) {
@@ -274,6 +277,7 @@
     rebuildGameHaystacks();
     /* Nada visível mudou: zero mutações (nenhum <img> recriado). */
     if (visibleSignature() === lastVisibleSig) return;
+    lastVisibleSig = visibleSignature();
     var focused = document.activeElement;
     var focusBox = focused && focused.closest ? focused.closest(".filter-row") : null;
     var focusValue = focusBox && focused.dataset ? focused.dataset.value : null;

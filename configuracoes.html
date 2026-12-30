@@ -18,9 +18,9 @@
   <meta name="twitter:title" content="Configurações — Hail Games">
   <meta name="twitter:image" content="https://i.ytimg.com/vi/LGqLyEXz7GA/maxresdefault.jpg">
   <meta name="theme-color" content="#FFFFFF">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -32,7 +32,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap"></noscript>
-  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="/css/site.css">
   <script>
 /* Hail Games — preferências locais (lidas em <head>, antes do body pintar).
    Chaves em localStorage (nada sai deste navegador):
@@ -40,10 +40,11 @@
    - hail-reduce-motion: "1" → html[data-reduce-motion="1"] (desliga transições/animações e o canvas)
    - hail-nye-enabled: "0" desliga o efeito de ano novo (padrão: ligado no período)
    - hail-theme: "claro" (padrão) | "escuro" → html[data-theme="escuro"] (modo noturno)
+   - hail-mascote-enabled: "0" oculta o mascote da barra de navegação (padrão: ligado)
    Expõe window.HailPrefs para a tela de configurações. */
 (function () {
   "use strict";
-  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme"];
+  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme", "hail-mascote-enabled"];
 
   function get(key, fallback) {
     try {
@@ -106,6 +107,8 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#121418" : "#FFFFFF");
     root.setAttribute("data-nye-state", nyeState());
+    if (get("hail-mascote-enabled", "1") === "0") root.setAttribute("data-mascote", "off");
+    else root.removeAttribute("data-mascote");
   }
 
   apply();
@@ -119,15 +122,15 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo" href="index.html">
+      <a class="logo" href="/index.html">
         <span class="logo-mark" aria-hidden="true">H</span>
         <span class="logo-text">Hail Games</span>
       </a>
       <nav class="main-nav" aria-label="Navegação principal">
-        <a href="index.html#inicio">Início</a>
-        <a href="index.html#artigos">Artigos</a>
-        <a href="index.html#catalogo">Jogos testados</a>
-        <a href="index.html#sobre">Sobre</a>
+        <a href="/index.html#inicio">Início</a>
+        <a href="/index.html#artigos">Artigos</a>
+        <a href="/index.html#catalogo">Jogos testados</a>
+        <a href="/index.html#sobre">Sobre</a>
         <a class="btn-nav-yt" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube</a>
       </nav>
       <button class="search-open" type="button" data-search-open aria-haspopup="dialog" aria-label="Buscar no site (Ctrl K)">
@@ -140,10 +143,10 @@
       </button>
     </div>
     <nav class="mobile-nav" id="menu-mobile" data-mobile-nav aria-label="Menu móvel">
-      <a href="index.html#inicio">Início</a>
-      <a href="index.html#artigos">Artigos</a>
-      <a href="index.html#catalogo">Jogos testados</a>
-      <a href="index.html#sobre">Sobre</a>
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#artigos">Artigos</a>
+      <a href="/index.html#catalogo">Jogos testados</a>
+      <a href="/index.html#sobre">Sobre</a>
       <a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a>
     </nav>
   </header>
@@ -162,7 +165,7 @@
         </a>
         <a class="settings-row" href="#movimento" data-cat="movimento">
           <span class="settings-row-title">Movimento e efeitos</span>
-          <span class="settings-row-desc">Efeito de ano novo (neve e papel picado) e redução de animações</span>
+          <span class="settings-row-desc">Mascote da barra de navegação, efeito de ano novo e redução de animações</span>
         </a>
         <a class="settings-row" href="#dados" data-cat="dados">
           <span class="settings-row-title">Privacidade e dados</span>
@@ -211,6 +214,13 @@
           </div>
           <div class="setting-row">
             <div>
+              <p class="setting-title" id="lbl-mascote">Mascote na barra de navegação</p>
+              <p class="setting-desc">O robozinho HG anda sobre a barra do topo fazendo coisas aleatórias: anda, corre, acena, pula e revisa o tablet. Ele nunca bloqueia cliques. Desligue aqui se preferir a barra limpa — a escolha fica salva neste navegador. Com movimento reduzido ele some automaticamente.</p>
+            </div>
+            <input class="switch" type="checkbox" id="pref-mascote" aria-labelledby="lbl-mascote" checked>
+          </div>
+          <div class="setting-row">
+            <div>
               <p class="setting-title" id="lbl-reduce">Reduzir animações</p>
               <p class="setting-desc">Desliga transições, rolagem suave e o movimento da neve — a saudação de ano novo continua só em texto. Se o seu sistema já pede movimento reduzido, o site respeita isso automaticamente.</p>
             </div>
@@ -231,9 +241,9 @@
         <div class="settings-panel" data-panel="sobre" id="sobre" hidden>
           <p class="settings-lead">Blog estático do canal <strong>Hail Games (@hail-games1)</strong>: 316 vídeos, 1,75 mil inscritos, 28 jogos com vídeo verificado no catálogo e os artigos publicados do blog. Cada ficha afirma somente o que o título ou a descrição do vídeo informam — o resto é rotulado “não informado”.</p>
           <ul class="settings-links">
-            <li><a href="index.html#catalogo">Catálogo de jogos testados</a></li>
-            <li><a href="index.html#comunidade">Comunidade: Telegram e WhatsApp Android Ports BR</a></li>
-            <li><a href="index.html#artigos">Todos os artigos</a></li>
+            <li><a href="/index.html#catalogo">Catálogo de jogos testados</a></li>
+            <li><a href="/index.html#comunidade">Comunidade: Telegram e WhatsApp Android Ports BR</a></li>
+            <li><a href="/index.html#artigos">Todos os artigos</a></li>
             <li><a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">Canal no YouTube (@hail-games1)</a></li>
           </ul>
           <p class="setting-note">Versão do site: dezembro de 2026. Marcas e jogos citados pertencem aos seus respectivos donos. Este site não distribui jogos, ROMs ou APKs.</p>
@@ -248,7 +258,7 @@
     <div class="container">
       <div class="footer-grid">
         <div>
-          <a class="logo" href="index.html">
+          <a class="logo" href="/index.html">
             <span class="logo-mark" aria-hidden="true">H</span>
             <span class="logo-text">Hail Games</span>
           </a>
@@ -257,12 +267,12 @@
         <nav aria-label="Links do site">
           <h3>Navegação</h3>
           <ul class="footer-links">
-            <li><a href="index.html#inicio">Início</a></li>
-            <li><a href="index.html#artigos">Todos os artigos</a></li>
-            <li><a href="index.html#catalogo">Jogos testados</a></li>
-            <li><a href="index.html#comunidade">Comunidade</a></li>
-            <li><a href="index.html#sobre">Sobre o canal</a></li>
-            <li><a href="configuracoes.html">Configurações</a></li>
+            <li><a href="/index.html#inicio">Início</a></li>
+            <li><a href="/index.html#artigos">Todos os artigos</a></li>
+            <li><a href="/index.html#catalogo">Jogos testados</a></li>
+            <li><a href="/index.html#comunidade">Comunidade</a></li>
+            <li><a href="/index.html#sobre">Sobre o canal</a></li>
+            <li><a href="/configuracoes.html">Configurações</a></li>
           </ul>
         </nav>
         <nav aria-label="Comunidades e canal">
@@ -283,30 +293,31 @@
   </footer>
 
   <nav class="bottom-nav" aria-label="Navegação inferior">
-    <a class="bottom-nav-item" href="index.html">
+    <a class="bottom-nav-item" href="/index.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
       <span>Início</span>
     </a>
-    <a class="bottom-nav-item" href="configuracoes.html" aria-current="page">
+    <a class="bottom-nav-item" href="/configuracoes.html" aria-current="page">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h2.8M11.2 6H20M4 12h8.8M17.2 12H20M4 18h.8M9.2 18H20"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg>
       <span>Configurações</span>
     </a>
   </nav>
 
-  <script src="js/helpers.js"></script>
-  <script src="js/settings.js"></script>
-  <script src="js/posts-data.js"></script>
-  <script src="js/catalog-data.js"></script>
-  <script src="js/supabase-data.js"></script>
-  <script src="js/search.js"></script>
-  <script src="js/nye.js"></script>
-  <script src="js/analytics.js"></script>
+  <script src="/js/helpers.js"></script>
+  <script src="/js/settings.js"></script>
+  <script src="/js/posts-data.js"></script>
+  <script src="/js/catalog-data.js"></script>
+  <script src="/js/supabase-data.js"></script>
+  <script src="/js/search.js"></script>
+  <script src="/js/nye.js"></script>
+  <script src="/js/analytics.js"></script>
 <script type="text/javascript">
     var app_url = 'https://linkmonetizado.com/';
     var app_api_token = 'bf8bcb68b540cf2eeb68ce00f3cf8d2d9af3ca10';
     var app_advert = 3;
     var app_domains = ["github.com"];
 </script>
+<script src="/js/mascote.js" defer></script>
 <script src='//linkmonetizado.com/js/full-page-script.js'></script>
 </body>
 </html>

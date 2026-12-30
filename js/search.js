@@ -37,7 +37,7 @@
         type: "article",
         title: p.title,
         subtitle: sub,
-        href: REL_BASE + (p.hasStaticPage === false ? "post.html?slug=" + encodeURIComponent(p.slug) : "posts/" + encodeURIComponent(p.slug) + ".html"),
+        href: (p.hasStaticPage === false ? "/post.html?slug=" + encodeURIComponent(p.slug) : "/posts/" + encodeURIComponent(p.slug) + ".html"),
         hay: hay,
         titleHay: nfc(p.title),
         tagsHay: nfc(tags),
@@ -60,12 +60,12 @@
       });
     });
     var pages = [
-      { title: "Início", subtitle: "Página inicial — último teste e destaques", href: REL_BASE + "index.html#inicio", kw: "inicio home pagina inicial destaque" },
-      { title: "Artigos", subtitle: "Todos os artigos publicados no blog", href: REL_BASE + "index.html#artigos", kw: "artigos posts blog ler testes" },
-      { title: "Jogos testados", subtitle: "Catálogo de jogos com vídeo verificado", href: REL_BASE + "index.html#catalogo", kw: "jogos catalogo games testados lista" },
-      { title: "Sobre", subtitle: "Sobre o Hail Games e o canal", href: REL_BASE + "index.html#sobre", kw: "sobre hail games canal autor" },
-      { title: "Comunidade", subtitle: "YouTube, Telegram e WhatsApp Android Ports BR", href: REL_BASE + "index.html#comunidade", kw: "comunidade youtube telegram whatsapp canal" },
-      { title: "Configurações", subtitle: "Aparência, movimento e privacidade", href: REL_BASE + "configuracoes.html", kw: "configuracoes ajustes tema modo noturno aparencia acessibilidade" }
+      { title: "Início", subtitle: "Página inicial — último teste e destaques", href: "/index.html#inicio", kw: "inicio home pagina inicial destaque" },
+      { title: "Artigos", subtitle: "Todos os artigos publicados no blog", href: "/index.html#artigos", kw: "artigos posts blog ler testes" },
+      { title: "Jogos testados", subtitle: "Catálogo de jogos com vídeo verificado", href: "/index.html#catalogo", kw: "jogos catalogo games testados lista" },
+      { title: "Sobre", subtitle: "Sobre o Hail Games e o canal", href: "/index.html#sobre", kw: "sobre hail games canal autor" },
+      { title: "Comunidade", subtitle: "YouTube, Telegram e WhatsApp Android Ports BR", href: "/index.html#comunidade", kw: "comunidade youtube telegram whatsapp canal" },
+      { title: "Configurações", subtitle: "Aparência, movimento e privacidade", href: "/configuracoes.html", kw: "configuracoes ajustes tema modo noturno aparencia acessibilidade" }
     ];
     pages.forEach(function (pg) {
       entries.push({

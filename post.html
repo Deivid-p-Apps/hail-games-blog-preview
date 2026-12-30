@@ -13,9 +13,9 @@
   <meta property="og:site_name" content="Hail Games">
   <meta property="og:title" content="Acessar artigo — Hail Games">
   <meta property="og:url" content="https://hailgames.pages.dev/post.html">
-  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="favicon.ico">
+  <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/favicon.ico">
   <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -28,7 +28,7 @@
   <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" media="print" onload="this.media='all'">
   <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"></noscript>
-  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="/css/site.css">
   <script>
 /* Hail Games — preferências locais (lidas em <head>, antes do body pintar).
    Chaves em localStorage (nada sai deste navegador):
@@ -36,10 +36,11 @@
    - hail-reduce-motion: "1" → html[data-reduce-motion="1"] (desliga transições/animações e o canvas)
    - hail-nye-enabled: "0" desliga o efeito de ano novo (padrão: ligado no período)
    - hail-theme: "claro" (padrão) | "escuro" → html[data-theme="escuro"] (modo noturno)
+   - hail-mascote-enabled: "0" oculta o mascote da barra de navegação (padrão: ligado)
    Expõe window.HailPrefs para a tela de configurações. */
 (function () {
   "use strict";
-  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme"];
+  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme", "hail-mascote-enabled"];
 
   function get(key, fallback) {
     try {
@@ -102,6 +103,8 @@
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute("content", dark ? "#121418" : "#FFFFFF");
     root.setAttribute("data-nye-state", nyeState());
+    if (get("hail-mascote-enabled", "1") === "0") root.setAttribute("data-mascote", "off");
+    else root.removeAttribute("data-mascote");
   }
 
   apply();
@@ -115,15 +118,15 @@
 
   <header class="site-header">
     <div class="container header-inner">
-      <a class="logo" href="index.html">
+      <a class="logo" href="/index.html">
         <span class="logo-mark" aria-hidden="true">H</span>
         <span class="logo-text">Hail Games</span>
       </a>
       <nav class="main-nav" aria-label="Navegação principal">
-        <a href="index.html#inicio">Início</a>
-        <a href="index.html#artigos">Artigos</a>
-        <a href="index.html#catalogo">Jogos testados</a>
-        <a href="index.html#sobre">Sobre</a>
+        <a href="/index.html#inicio">Início</a>
+        <a href="/index.html#artigos">Artigos</a>
+        <a href="/index.html#catalogo">Jogos testados</a>
+        <a href="/index.html#sobre">Sobre</a>
         <a class="btn-nav-yt" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube</a>
       </nav>
       <button class="search-open" type="button" data-search-open aria-haspopup="dialog" aria-label="Buscar no site (Ctrl K)">
@@ -136,10 +139,10 @@
       </button>
     </div>
     <nav class="mobile-nav" id="menu-mobile" data-mobile-nav aria-label="Menu móvel">
-      <a href="index.html#inicio">Início</a>
-      <a href="index.html#artigos">Artigos</a>
-      <a href="index.html#catalogo">Jogos testados</a>
-      <a href="index.html#sobre">Sobre</a>
+      <a href="/index.html#inicio">Início</a>
+      <a href="/index.html#artigos">Artigos</a>
+      <a href="/index.html#catalogo">Jogos testados</a>
+      <a href="/index.html#sobre">Sobre</a>
       <a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a>
     </nav>
   </header>
@@ -147,15 +150,15 @@
   <main id="conteudo-artigo" tabindex="-1">
     <div class="container post-hero">
       <nav class="breadcrumb" aria-label="Caminho de navegação">
-        <a href="index.html">Início</a> <span class="crumb-sep" aria-hidden="true">›</span>
-        <a href="index.html#artigos">Artigos</a> <span class="crumb-sep" aria-hidden="true">›</span>
+        <a href="/index.html">Início</a> <span class="crumb-sep" aria-hidden="true">›</span>
+        <a href="/index.html#artigos">Artigos</a> <span class="crumb-sep" aria-hidden="true">›</span>
         <span aria-current="page">Artigo</span>
       </nav>
     </div>
     <section class="container not-found">
       <h1 id="post-heading">Acessar artigo</h1>
       <p id="post-message">Procurando o artigo… Se você não for redirecionado, ative o JavaScript ou volte para a home e abra o título desejado.</p>
-      <a class="btn btn-yellow" href="index.html">Voltar para a home</a>
+      <a class="btn btn-yellow" href="/index.html">Voltar para a home</a>
     </section>
   </main>
 
@@ -169,29 +172,30 @@
   </footer>
 
   <nav class="bottom-nav" aria-label="Navegação inferior">
-    <a class="bottom-nav-item" href="index.html">
+    <a class="bottom-nav-item" href="/index.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
       <span>Início</span>
     </a>
-    <a class="bottom-nav-item" href="configuracoes.html">
+    <a class="bottom-nav-item" href="/configuracoes.html">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h2.8M11.2 6H20M4 12h8.8M17.2 12H20M4 18h.8M9.2 18H20"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg>
       <span>Configurações</span>
     </a>
   </nav>
 
-  <script src="js/helpers.js"></script>
-  <script src="js/posts-data.js"></script>
-  <script src="js/post.js"></script>
-  <script src="js/catalog-data.js"></script>
-  <script src="js/supabase-data.js"></script>
-  <script src="js/search.js"></script>
-  <script src="js/analytics.js"></script>
+  <script src="/js/helpers.js"></script>
+  <script src="/js/posts-data.js"></script>
+  <script src="/js/post.js"></script>
+  <script src="/js/catalog-data.js"></script>
+  <script src="/js/supabase-data.js"></script>
+  <script src="/js/search.js"></script>
+  <script src="/js/analytics.js"></script>
 <script type="text/javascript">
     var app_url = 'https://linkmonetizado.com/';
     var app_api_token = 'bf8bcb68b540cf2eeb68ce00f3cf8d2d9af3ca10';
     var app_advert = 3;
     var app_domains = ["github.com"];
 </script>
+<script src="/js/mascote.js" defer></script>
 <script src='//linkmonetizado.com/js/full-page-script.js'></script>
 </body>
 </html>

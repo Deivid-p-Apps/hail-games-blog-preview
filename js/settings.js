@@ -20,7 +20,7 @@
     },
     movimento: {
       title: "Movimento e efeitos",
-      desc: "Controle o efeito sazonal de ano novo e a redução de animações."
+      desc: "Controle o mascote da barra de navegação, o efeito sazonal de ano novo e a redução de animações."
     },
     dados: {
       title: "Privacidade e dados",
@@ -108,6 +108,7 @@
 
   /* ---------- Preferências: controles ---------- */
   var nye = document.getElementById("pref-nye");
+  var mascote = document.getElementById("pref-mascote");
   var reduce = document.getElementById("pref-reduce");
   var dark = document.getElementById("pref-dark");
   var segBtns = Array.prototype.slice.call(document.querySelectorAll(".seg-btn[data-textsize]"));
@@ -132,6 +133,7 @@
     var rows = [
       ["Modo noturno", darkOn ? "Ligado" : "Desligado"],
       ["Efeito de ano novo", nyeOn ? "Ligado" : "Desligado"],
+      ["Mascote na barra de navegação", P.get("hail-mascote-enabled", "1") !== "0" ? "Ligado" : "Desligado"],
       ["Reduzir animações", redOn ? "Ligado" : "Desligado"],
       ["Tamanho do texto", size],
       ["Pausa temporária do efeito (só nesta aba)", pausedNow ? "Pausado" : "Não"]
@@ -152,6 +154,7 @@
   function syncControls() {
     if (dark) dark.checked = P.get("hail-theme", "claro") === "escuro";
     if (nye) nye.checked = P.get("hail-nye-enabled", "1") !== "0";
+    if (mascote) mascote.checked = P.get("hail-mascote-enabled", "1") !== "0";
     if (reduce) reduce.checked = P.get("hail-reduce-motion", "0") === "1";
     var size = P.get("hail-textsize", "normal");
     segBtns.forEach(function (b) {
@@ -183,6 +186,14 @@
       }
       syncControls();
       if (feedback) feedback.textContent = nye.checked ? "Efeito de ano novo ligado." : "Efeito de ano novo desligado.";
+    });
+  }
+
+  if (mascote) {
+    mascote.addEventListener("change", function () {
+      P.set("hail-mascote-enabled", mascote.checked ? "1" : "0");
+      syncControls();
+      if (feedback) feedback.textContent = mascote.checked ? "Mascote ligado." : "Mascote desligado.";
     });
   }
 

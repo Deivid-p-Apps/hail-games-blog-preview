@@ -11,6 +11,31 @@
   var pageUrl = window.location.href.split("#")[0];
   var title = document.title.replace(/\s— Hail Games$/, "");
 
+  /* Contador de visualizações: slug vem do caminho /posts/<slug>.html.
+     Incrementa 1x por sessão (robôs não contam) e mostra o total no
+     meta do post; sem resposta do Supabase, nada aparece. */
+  (function initViews() {
+    var m = /^\/posts\/([a-z0-9]+(?:-[a-z0-9]+)*)(?:\.html)?\/?$/.exec(window.location.pathname);
+    var meta = document.querySelector(".post-meta");
+    if (!m || !meta) return;
+    var span = document.createElement("span");
+    span.className = "post-views";
+    span.hidden = true;
+    meta.appendChild(span);
+    var tries = 0;
+    (function waitSupabase() {
+      if (window.HailSupabase && window.HailSupabase.incrementView) {
+        window.HailSupabase.incrementView(m[1]).then(function (total) {
+          var label = total == null ? null : window.HailSupabase.formatViewsLabel(total);
+          if (label) { span.textContent = label; span.hidden = false; }
+        });
+        return;
+      }
+      if (++tries > 50) return;
+      setTimeout(waitSupabase, 100);
+    })();
+  })();
+
   document.querySelectorAll("[data-share]").forEach(function (a) {
     var kind = a.getAttribute("data-share");
     if (kind === "whatsapp") {
