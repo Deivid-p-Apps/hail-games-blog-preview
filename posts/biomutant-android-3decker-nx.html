@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+ — Hail Games</title>
+  <meta name="description" content="Biomutant rodando no Android pelo 3decker-NX, testado no Snapdragon 888+. Requisitos, perfil em teste e download oficial do app aqui no post!!">
+  <link rel="canonical" href="https://hailgames.pages.dev/posts/biomutant-android-3decker-nx.html">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:type" content="article">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Hail Games">
+  <meta property="og:title" content="Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+ — Hail Games">
+  <meta property="og:description" content="Biomutant rodando no Android pelo 3decker-NX, testado no Snapdragon 888+. Requisitos, perfil em teste e download oficial do app aqui no post!!">
+  <meta property="og:url" content="https://hailgames.pages.dev/posts/biomutant-android-3decker-nx.html">
+  <meta property="og:image" content="https://hailgames.pages.dev/assets/covers/biomutant-android-3decker-nx.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+ — Hail Games">
+  <meta name="twitter:description" content="Biomutant rodando no Android pelo 3decker-NX, testado no Snapdragon 888+. Requisitos, perfil em teste e download oficial do app aqui no post!!">
+  <meta name="twitter:image" content="https://hailgames.pages.dev/assets/covers/biomutant-android-3decker-nx.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="../favicon-16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="../favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="../apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- LCP: figura do post vem de i.ytimg.com acima do dobramento (fetchpriority=high);
+       o preconnect aquece a conexão desde o parse do <head>. crossorigin omitido:
+       <img> é requisição sem CORS (pool de conexões separado). -->
+  <link rel="preconnect" href="https://i.ytimg.com">
+  <!-- Preload das fontes do primeiro paint (evita swap pós-paint = CLS).
+       Anton e Archivo são variáveis: um woff2 cobre todos os pesos. -->
+  <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3Kz-C8.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/archivo/v25/k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxI.woff2" crossorigin>
+  <!-- CSS de fontes fora da cadeia de renderização (display=swap já evita texto invisível). -->
+  <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/newsreader/v26/cY9AfjOCX1hbuyalUrK4397yjA.woff2" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500;600;700;800&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&display=swap"></noscript>
+  <link rel="stylesheet" href="../css/site.css">
+  <script>
+/* Hail Games — preferências locais (lidas em <head>, antes do body pintar).
+   Chaves em localStorage (nada sai deste navegador):
+   - hail-textsize: "normal" (padrão) | "grande"  → html[data-textsize="grande"] (raiz 112.5%)
+   - hail-reduce-motion: "1" → html[data-reduce-motion="1"] (desliga transições/animações e o canvas)
+   - hail-nye-enabled: "0" desliga o efeito de ano novo (padrão: ligado no período)
+   - hail-theme: "claro" (padrão) | "escuro" → html[data-theme="escuro"] (modo noturno)
+   Expõe window.HailPrefs para a tela de configurações. */
+(function () {
+  "use strict";
+  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme"];
+
+  function get(key, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function set(key, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, String(value));
+    } catch (e) { /* storage indisponível: vale só para a sessão */ }
+    apply();
+    window.dispatchEvent(new CustomEvent("hail-prefs-change", { detail: { key: key, value: value } }));
+  }
+
+  function clearAll() {
+    try {
+      KEYS.forEach(function (k) { window.localStorage.removeItem(k); });
+      window.sessionStorage.removeItem("hail-nye-paused");
+    } catch (e) { /* ignora */ }
+    apply();
+    window.dispatchEvent(new CustomEvent("hail-prefs-change", { detail: { key: "all", value: null } }));
+  }
+
+  /* Efeito de ano novo — texto do greeting. A janela é a mesma de js/nye.js
+     (SEASON): 26/12–06/01, ou ?nye=1 para a prévia. Este script roda no <head>,
+     ANTES do primeiro paint: marca html[data-nye-state="on"|"preview"|"off"]
+     para o CSS (css/paper.css) esconder/reservar/aceitar o <p data-nye-greet>
+     sem layout shift — o js/nye.js é defer e desoculta depois do paint. Fora
+     do "on"/"preview" o CSS esconde de vez (usuário desligou o efeito ou está
+     fora da janela), mesmo quando a build sazonal entregou o HTML com o texto
+     já visível. "preview" (?nye=1) permite ao CSS reservar a altura do
+     greeting em build não-sazonal (o <p> nasce hidden/vazio e o desocultar
+     pós-paint não causa shift). O atributo da raiz é data-nye-state (NÃO
+     data-nye-greet): [data-nye-greet] é o seletor que o js/nye.js usa para
+     escrever o texto — se casasse com o <html>, o textContent do greeting
+     substituiria o documento inteiro. */
+  function nyeState() {
+    if (get("hail-nye-enabled", "1") === "0") return "off";
+    if (/[?&]nye=1(?:&|$)/.test(window.location.search)) return "preview";
+    var now = new Date();
+    if ((now.getMonth() === 11 && now.getDate() >= 26) ||
+      (now.getMonth() === 0 && now.getDate() <= 6)) return "on";
+    return "off";
+  }
+
+  function apply() {
+    var root = document.documentElement;
+    if (get("hail-textsize", "normal") === "grande") root.setAttribute("data-textsize", "grande");
+    else root.removeAttribute("data-textsize");
+    if (get("hail-reduce-motion", "0") === "1") root.setAttribute("data-reduce-motion", "1");
+    else root.removeAttribute("data-reduce-motion");
+    var dark = get("hail-theme", "claro") === "escuro";
+    if (dark) root.setAttribute("data-theme", "escuro");
+    else root.removeAttribute("data-theme");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#121418" : "#FFFFFF");
+    root.setAttribute("data-nye-state", nyeState());
+  }
+
+  apply();
+  window.HailPrefs = { KEYS: KEYS, get: get, set: set, clearAll: clearAll, apply: apply };
+})();
+
+</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"Article","headline":"Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+","description":"Biomutant rodando no Android pelo 3decker-NX, testado no Snapdragon 888+. Requisitos, perfil em teste e download oficial do app aqui no post!!","datePublished":"2026-12-27","dateModified":"2026-12-27","inLanguage":"pt-BR","mainEntityOfPage":"https://hailgames.pages.dev/posts/biomutant-android-3decker-nx.html","image":"https://hailgames.pages.dev/assets/covers/biomutant-android-3decker-nx.jpg","author":{"@type":"Organization","name":"Hail Games","url":"https://youtube.com/@hail-games1"},"publisher":{"@type":"Organization","name":"Hail Games","url":"https://youtube.com/@hail-games1"}}</script>
+</head>
+<body class="paper-page">
+  <a class="skip-link" href="#conteudo-artigo">Ir para o conteúdo do artigo</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="../index.html">
+        <span class="logo-mark" aria-hidden="true">H</span>
+        <span class="logo-text">Hail Games</span>
+      </a>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="../index.html#inicio">Início</a>
+        <a href="../index.html#artigos">Artigos</a>
+        <a href="../index.html#catalogo">Jogos testados</a>
+        <a href="../index.html#sobre">Sobre</a>
+        <a class="btn-nav-yt" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube</a>
+      </nav>
+      <button class="search-open" type="button" data-search-open aria-haspopup="dialog" aria-label="Buscar no site (Ctrl K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-open-label">Buscar</span>
+        <kbd class="search-open-kbd" aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="menu-mobile" aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" id="menu-mobile" data-mobile-nav aria-label="Menu móvel">
+      <a href="../index.html#inicio">Início</a>
+      <a href="../index.html#artigos">Artigos</a>
+      <a href="../index.html#catalogo">Jogos testados</a>
+      <a href="../index.html#sobre">Sobre</a>
+      <a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a>
+    </nav>
+  </header>
+  <main id="conteudo-artigo" tabindex="-1">
+    <div class="container post-hero">
+      <nav class="breadcrumb" aria-label="Caminho de navegação">
+        <a href="../index.html">Início</a> <span class="crumb-sep" aria-hidden="true">›</span>
+        <a href="../index.html#artigos">Artigos</a> <span class="crumb-sep" aria-hidden="true">›</span>
+        <span aria-current="page">Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+</span>
+      </nav>
+      <div class="badge-row post-badges"><span class="post-cat">3decker-NX</span></div>
+      <h1 class="post-title">Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+</h1>
+      <div class="post-meta">
+        <span>Publicado em <time datetime="2026-12-27">27 de dez. de 2026</time></span>
+        <span>Por Hail Games</span>
+        <span>2 min de leitura</span>
+      </div>
+      <div class="post-actions">
+        <a class="btn btn-red" href="https://github.com/3decker/3decker-NX/releases/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Baixar o 3decker-NX (releases oficiais)</a>
+        <a class="btn" href="https://www.youtube.com/watch?v=-14eYQxl-So" target="_blank" rel="noopener">Assistir ao teste no YouTube</a>
+      </div>
+      <div class="share-box share-top" data-share-box data-share-top>
+          <div class="share-row">
+            <button class="btn btn-ghost btn-small" type="button" data-share-native hidden>Compartilhar</button>
+            <a class="btn btn-whats btn-small" data-share="whatsapp" href="https://wa.me/?text=Biomutant%20no%20Android%20pelo%203decker-NX%3A%20teste%20no%20Snapdragon%20888%2B%20https%3A%2F%2Fhailgames.pages.dev%2Fposts%2Fbiomutant-android-3decker-nx.html" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn btn-telegram btn-small" data-share="telegram" href="https://t.me/share/url?url=https%3A%2F%2Fhailgames.pages.dev%2Fposts%2Fbiomutant-android-3decker-nx.html&amp;text=Biomutant%20no%20Android%20pelo%203decker-NX%3A%20teste%20no%20Snapdragon%20888%2B" target="_blank" rel="noopener">Telegram</a>
+            <button class="btn btn-ghost btn-small" type="button" data-copy>Copiar link</button>
+          </div>
+          <p class="share-feedback" data-share-feedback aria-live="polite"></p>
+          <noscript><p class="share-feedback">Ative o JavaScript para copiar o link, ou copie o endereço desta página manualmente.</p></noscript>
+        </div>
+      <figure class="post-figure">
+        <img src="../assets/covers/biomutant-android-3decker-nx.jpg" srcset="../assets/covers/biomutant-android-3decker-nx-320.jpg 320w, ../assets/covers/biomutant-android-3decker-nx-480.jpg 480w, ../assets/covers/biomutant-android-3decker-nx-640.jpg 640w" sizes="min(1180px, calc(100vw - 2.5rem))" width="1280" height="720" fetchpriority="high" decoding="async" alt="Capa do artigo Biomutant no Android pelo 3decker-NX: teste no Snapdragon 888+">
+      </figure>
+    </div>
+    <div class="container post-layout">
+      <article class="article-body" aria-label="Texto do artigo">
+        <p class="lead-box">O mundo aberto do Biomutant rodando no celular: testei a versão de Switch pelo app 3decker-NX no meu Snapdragon 888+ e gravei o gameplay. Requisitos e download oficial abaixo.</p>
+        <div class="download-box">
+          <p class="download-title">Download oficial</p>
+          <p>Download direto das releases oficiais do projeto 3decker-NX no GitHub. O app não inclui o jogo: o Biomutant é da sua própria cópia de Switch, obtida por meios oficiais — este site não hospeda jogo, ROM nem APK modificado.</p>
+          <div class="download-actions"><a class="btn btn-red" href="https://github.com/3decker/3decker-NX/releases/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Baixar o 3decker-NX (releases oficiais)</a><a class="btn" href="https://github.com/3decker/3decker-NX" target="_blank" rel="noopener">Repositório do 3decker-NX</a></div>
+          <p class="download-meta"><span>Release atual 1.8.4 — APK padrão, Legacy e Mali</span><span>fonte oficial: repositório do projeto</span></p>
+        </div>
+        <h2>O que é / como roda</h2>
+<p>O 3decker-NX é um app Android que roda jogos de Switch (e clássicos) direto no celular. O Biomutant entrou como perfil novo, ainda em teste, na versão 1.8.2 do app — é esse perfil que eu testo no vídeo.</p>
+<p>No vídeo dá para ver o jogo abrindo, o menu e o gameplay no mundo aberto, gravado da tela do meu aparelho. Como o perfil está em teste, encare como prévia: pode ter falhas, quedas e ajustes pendentes, e o resultado varia de aparelho para aparelho.</p>
+<h2>Requisitos</h2>
+<ul><li>Android 13 ou superior para o APK padrão rodar jogos de Switch (há variantes Legacy e Mali).</li><li>Sua própria cópia do Biomutant de Switch, por meios oficiais — o app não traz o jogo.</li><li>Celular forte: o teste foi num Snapdragon 888+; aparelhos fracos podem não acompanhar.</li><li>Espaço livre e paciência: perfil em teste pede ajuste e pode quebrar em atualização.</li></ul>
+<h2>Como testar</h2>
+<ol><li>Baixe o APK na página oficial de releases do 3decker-NX, pelo botão desta página.</li><li>Siga o tutorial oficial do projeto em português para a configuração inicial do app.</li><li>Adicione a sua cópia do Biomutant e selecione o perfil do jogo dentro do app.</li><li>Teste em sessões curtas, observando temperatura e estabilidade antes de jogar por horas.</li></ol>
+<h2>Links oficiais</h2>
+<p><a href="https://github.com/3decker/3decker-NX/releases/" target="_blank" rel="noopener">Download oficial — releases do 3decker-NX (GitHub)</a> — APKs padrão, Legacy e Mali direto do projeto.</p><p><a href="https://3decker.github.io/3decker-NX/tutorial/?lang=pt" target="_blank" rel="noopener">Tutorial oficial do 3decker-NX (PT-BR)</a> — configuração inicial passo a passo.</p><p><a href="https://www.youtube.com/watch?v=-14eYQxl-So" target="_blank" rel="noopener">Vídeo no YouTube</a> — o teste completo no Snapdragon 888+.</p><p><a href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Telegram do Hail Games</a> — discussão e pedidos da comunidade.</p><p><a href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">WhatsApp — Android Ports BR</a> — novidades de ports e projetos em desenvolvimento.</p>
+        <h2>Perguntas frequentes</h2>
+        <dl class="faq-list"><dt>O Biomutant já roda perfeito?</dt><dd>Não dá para prometer: o perfil do jogo no 3decker-NX ainda está em teste. O vídeo mostra o estado real no Snapdragon 888+, e o resultado muda conforme o aparelho.</dd><dt>Preciso do jogo original?</dt><dd>Sim. O 3decker-NX é só o app; o Biomutant é da sua própria cópia de Switch, obtida por meios oficiais. Este site não distribui o jogo.</dd><dt>Qual APK eu baixo?</dt><dd>O padrão, se o seu Android for 13 ou superior. As variantes Legacy e Mali existem para aparelhos específicos — confira a descrição de cada release oficial antes de baixar.</dd></dl>
+        <div class="tag-list" aria-label="Tags do artigo"><span class="tag-chip">Biomutant</span><span class="tag-chip">3decker-NX</span><span class="tag-chip">Switch</span><span class="tag-chip">Snapdragon 888+</span><span class="tag-chip">download</span></div>
+      </article>
+      <aside class="post-aside" aria-label="Compartilhar e canal">
+        <div class="aside-card">
+          <h3>Assistir ao teste</h3>
+          <p>Esse teste está no YouTube do Hail Games. O vídeo mostra o jogo rodando no celular.</p>
+          <a class="btn btn-red" href="https://github.com/3decker/3decker-NX/releases/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 21h16"/></svg>Baixar o 3decker-NX (releases oficiais)</a>
+          <a class="btn" href="https://www.youtube.com/watch?v=-14eYQxl-So" target="_blank" rel="noopener">Assistir ao vídeo no YouTube</a>
+          <a class="btn btn-red" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">Canal (@hail-games1)</a>
+          <a class="btn btn-telegram" href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Telegram</a>
+          <a class="btn btn-whats" href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">Android Ports BR</a>
+        </div>
+        <div class="aside-card">
+          <h3>Compartilhar</h3>
+          <div class="share-box" data-share-box>
+          <div class="share-row">
+            <button class="btn btn-ghost btn-small" type="button" data-share-native hidden>Compartilhar</button>
+            <a class="btn btn-whats btn-small" data-share="whatsapp" href="https://wa.me/?text=Biomutant%20no%20Android%20pelo%203decker-NX%3A%20teste%20no%20Snapdragon%20888%2B%20https%3A%2F%2Fhailgames.pages.dev%2Fposts%2Fbiomutant-android-3decker-nx.html" target="_blank" rel="noopener">WhatsApp</a>
+            <a class="btn btn-telegram btn-small" data-share="telegram" href="https://t.me/share/url?url=https%3A%2F%2Fhailgames.pages.dev%2Fposts%2Fbiomutant-android-3decker-nx.html&amp;text=Biomutant%20no%20Android%20pelo%203decker-NX%3A%20teste%20no%20Snapdragon%20888%2B" target="_blank" rel="noopener">Telegram</a>
+            <button class="btn btn-ghost btn-small" type="button" data-copy>Copiar link</button>
+          </div>
+          <p class="share-feedback" data-share-feedback aria-live="polite"></p>
+          <noscript><p class="share-feedback">Ative o JavaScript para copiar o link, ou copie o endereço desta página manualmente.</p></noscript>
+        </div>
+        </div>
+      </aside>
+    </div>
+    <section class="container related-grid" aria-labelledby="titulo-relacionados">
+      <div class="section-head">
+        <h2 id="titulo-relacionados">Artigos relacionados</h2>
+      </div>
+      <div class="grid grid-3"><article class="card">
+    <div class="card-media"><img src="../assets/covers/sniper-elite-4-android-machlator.jpg" width="1280" height="720" loading="lazy" decoding="async" alt=""></div>
+    <div class="card-body">
+      <h3><a href="../posts/sniper-elite-4-android-machlator.html">Sniper Elite 4 no Android pelo Machlator: teste no Snapdragon 888+</a></h3>
+      <p class="card-summary">Sniper Elite 4 rodando no Android pelo Machlator, testado no Snapdragon 888+. Requisitos, como instalar e download oficial do app aqui no post!</p>
+      <div class="card-foot"><a class="btn btn-yellow btn-small" href="../posts/sniper-elite-4-android-machlator.html" aria-label="Ler artigo: Sniper Elite 4 no Android pelo Machlator: teste no Snapdragon 888+">Ler artigo</a></div>
+    </div>
+  </article><article class="card">
+    <div class="card-media"><img src="https://i.ytimg.com/vi/LGqLyEXz7GA/sddefault.jpg" srcset="https://i.ytimg.com/vi/LGqLyEXz7GA/mqdefault.jpg 320w, https://i.ytimg.com/vi/LGqLyEXz7GA/hqdefault.jpg 480w, https://i.ytimg.com/vi/LGqLyEXz7GA/sddefault.jpg 640w" sizes="(min-width:921px) calc((min(1180px, 100vw - 2.5rem) - 2.8rem) / 3), (min-width:681px) calc((100vw - 3.7rem) / 2), calc(100vw - 2.5rem)" width="1280" height="720" loading="lazy" decoding="async" alt=""></div>
+    <div class="card-body">
+      <h3><a href="../posts/ultimate-spider-man-android.html">Ultimate Spider-Man no Android: o clássico de mundo aberto no celular</a></h3>
+      <p class="card-summary">Ultimate Spider-Man rodando no Android: o clássico de 2005 em mundo aberto, com Homem-Aranha e Venom, em gameplay no celular. Veja o teste do canal!</p>
+      <div class="card-foot"><a class="btn btn-yellow btn-small" href="../posts/ultimate-spider-man-android.html" aria-label="Ler artigo: Ultimate Spider-Man no Android: o clássico de mundo aberto no celular">Ler artigo</a></div>
+    </div>
+  </article><article class="card">
+    <div class="card-media"><img src="https://i.ytimg.com/vi/wx39XY31VYA/sddefault.jpg" srcset="https://i.ytimg.com/vi/wx39XY31VYA/mqdefault.jpg 320w, https://i.ytimg.com/vi/wx39XY31VYA/hqdefault.jpg 480w, https://i.ytimg.com/vi/wx39XY31VYA/sddefault.jpg 640w" sizes="(min-width:921px) calc((min(1180px, 100vw - 2.5rem) - 2.8rem) / 3), (min-width:681px) calc((100vw - 3.7rem) / 2), calc(100vw - 2.5rem)" width="1280" height="720" loading="lazy" decoding="async" alt=""></div>
+    <div class="card-body">
+      <h3><a href="../posts/gta-v-port-android-888-mais.html">GTA V no Android: port rodando no Snapdragon 888+</a></h3>
+      <p class="card-summary">GTA V rodando no Android em um Snapdragon 888+: Los Santos em mundo aberto no celular, no teste do Hail Games. Veja o gameplay e o que esperar!</p>
+      <div class="card-foot"><a class="btn btn-yellow btn-small" href="../posts/gta-v-port-android-888-mais.html" aria-label="Ler artigo: GTA V no Android: port rodando no Snapdragon 888+">Ler artigo</a></div>
+    </div>
+  </article></div>
+    </section>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="logo" href="../index.html">
+            <span class="logo-mark" aria-hidden="true">H</span>
+            <span class="logo-text">Hail Games</span>
+          </a>
+          <p>Testes de jogos de console e PC no celular, feitos por diversão e documentados com honestidade. As imagens são as capas públicas dos vídeos no YouTube.</p>
+        </div>
+        <nav aria-label="Links do site">
+          <h3>Navegação</h3>
+          <ul class="footer-links">
+            <li><a href="../index.html">Início</a></li>
+            <li><a href="../index.html#artigos">Artigos</a></li>
+            <li><a href="../index.html#catalogo">Jogos testados</a></li>
+            <li><a href="../index.html#sobre">Sobre</a></li>
+            <li><a href="../configuracoes.html">Configurações</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Comunidades e canal">
+          <h3>Comunidade</h3>
+          <ul class="footer-links">
+            <li><a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a></li>
+            <li><a href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Telegram (@hailGamesCanal)</a></li>
+            <li><a href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">WhatsApp (Android Ports BR)</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="nye-greet-line nye-greet footer-greet" data-nye-greet>Boas entradas 2027</p>
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Hail Games (no ar desde 27/12/2026).</span>
+        <span>Marcas e jogos citados pertencem aos seus respectivos donos. Este site não distribui jogos, ROMs ou APKs.</span>
+      </div>
+    </div>
+  </footer>
+  <nav class="bottom-nav" aria-label="Navegação inferior">
+    <a class="bottom-nav-item" href="../index.html" aria-current="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
+      <span>Início</span>
+    </a>
+    <a class="bottom-nav-item" href="../configuracoes.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h2.8M11.2 6H20M4 12h8.8M17.2 12H20M4 18h.8M9.2 18H20"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg>
+      <span>Configurações</span>
+    </a>
+  </nav>
+
+  <script src="../js/helpers.js"></script>
+  <script src="../js/posts-data.js"></script>
+  <script src="../js/catalog-data.js"></script>
+  <script src="../js/supabase-data.js"></script>
+  <script src="../js/page.js"></script>
+  <script src="../js/search.js"></script>
+  <script src="../js/nye.js"></script>
+  <script src="../js/analytics.js"></script>
+<script type="text/javascript">
+    var app_url = 'https://linkmonetizado.com/';
+    var app_api_token = 'bf8bcb68b540cf2eeb68ce00f3cf8d2d9af3ca10';
+    var app_advert = 3;
+    var app_domains = ["github.com"];
+</script>
+<script src='//linkmonetizado.com/js/full-page-script.js'></script>
+</body>
+</html>

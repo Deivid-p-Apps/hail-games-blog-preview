@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta name="robots" content="noindex, nofollow">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Hail Games — jogos de console e PC no celular</title>
+  <meta name="description" content="Blog do canal Hail Games: testes de jogos de console e PC rodando no Android, com o método que aparece em cada vídeo, links oficiais e downloads quando o projeto tem.">
+  <link rel="canonical" href="https://hailgames.pages.dev/">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_BR">
+  <meta property="og:site_name" content="Hail Games">
+  <meta property="og:title" content="Hail Games — jogos de console e PC no celular">
+  <meta property="og:description" content="Testes de jogos de console e PC no Android: ports nativos, Machlator, Lemon Native, Bachata, hakuX e navegador — do jeito que cada vídeo mostra.">
+  <meta property="og:url" content="https://hailgames.pages.dev/">
+  <meta property="og:image" content="https://i.ytimg.com/vi/LGqLyEXz7GA/maxresdefault.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hail Games — jogos de console e PC no celular">
+  <meta name="twitter:description" content="Testes de jogos de console e PC no celular, com o método que cada vídeo mostra e links oficiais.">
+  <meta name="twitter:image" content="https://i.ytimg.com/vi/LGqLyEXz7GA/maxresdefault.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon.ico">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- LCP: aquece DNS+TCP+TLS para i.ytimg.com (capa do hero) desde o parse
+       do <head>; em serve que streama o HTML (CDN real) a conexão fica pronta
+       enquanto o documento ainda chega, e o download da capa começa sem
+       handshake. crossorigin omitido: <img> é requisição sem CORS (usar
+       crossorigin aqui aqueceria o pool CORS, não o das imagens). -->
+  <link rel="preconnect" href="https://i.ytimg.com">
+  <!-- Preload das fontes do primeiro paint (evita swap pós-paint = CLS).
+       Anton e Archivo são variáveis: um woff2 cobre todos os pesos. -->
+  <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/anton/v27/1Ptgg87LROyAm3Kz-C8.woff2" crossorigin>
+  <link rel="preload" as="font" type="font/woff2" href="https://fonts.gstatic.com/s/archivo/v25/k3kPo8UDI-1M0wlSV9XAw6lQkqWY8Q82sLydOxI.woff2" crossorigin>
+  <!-- CSS de fontes fora da cadeia de renderização (display=swap já evita texto invisível). -->
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;600;700;800&display=swap"></noscript>
+  <link rel="stylesheet" href="css/site.css">
+  <script>
+/* Hail Games — preferências locais (lidas em <head>, antes do body pintar).
+   Chaves em localStorage (nada sai deste navegador):
+   - hail-textsize: "normal" (padrão) | "grande"  → html[data-textsize="grande"] (raiz 112.5%)
+   - hail-reduce-motion: "1" → html[data-reduce-motion="1"] (desliga transições/animações e o canvas)
+   - hail-nye-enabled: "0" desliga o efeito de ano novo (padrão: ligado no período)
+   - hail-theme: "claro" (padrão) | "escuro" → html[data-theme="escuro"] (modo noturno)
+   Expõe window.HailPrefs para a tela de configurações. */
+(function () {
+  "use strict";
+  var KEYS = ["hail-textsize", "hail-reduce-motion", "hail-nye-enabled", "hail-nye-paused", "hail-theme"];
+
+  function get(key, fallback) {
+    try {
+      var v = window.localStorage.getItem(key);
+      return v === null ? fallback : v;
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function set(key, value) {
+    try {
+      if (value === null) window.localStorage.removeItem(key);
+      else window.localStorage.setItem(key, String(value));
+    } catch (e) { /* storage indisponível: vale só para a sessão */ }
+    apply();
+    window.dispatchEvent(new CustomEvent("hail-prefs-change", { detail: { key: key, value: value } }));
+  }
+
+  function clearAll() {
+    try {
+      KEYS.forEach(function (k) { window.localStorage.removeItem(k); });
+      window.sessionStorage.removeItem("hail-nye-paused");
+    } catch (e) { /* ignora */ }
+    apply();
+    window.dispatchEvent(new CustomEvent("hail-prefs-change", { detail: { key: "all", value: null } }));
+  }
+
+  /* Efeito de ano novo — texto do greeting. A janela é a mesma de js/nye.js
+     (SEASON): 26/12–06/01, ou ?nye=1 para a prévia. Este script roda no <head>,
+     ANTES do primeiro paint: marca html[data-nye-state="on"|"preview"|"off"]
+     para o CSS (css/paper.css) esconder/reservar/aceitar o <p data-nye-greet>
+     sem layout shift — o js/nye.js é defer e desoculta depois do paint. Fora
+     do "on"/"preview" o CSS esconde de vez (usuário desligou o efeito ou está
+     fora da janela), mesmo quando a build sazonal entregou o HTML com o texto
+     já visível. "preview" (?nye=1) permite ao CSS reservar a altura do
+     greeting em build não-sazonal (o <p> nasce hidden/vazio e o desocultar
+     pós-paint não causa shift). O atributo da raiz é data-nye-state (NÃO
+     data-nye-greet): [data-nye-greet] é o seletor que o js/nye.js usa para
+     escrever o texto — se casasse com o <html>, o textContent do greeting
+     substituiria o documento inteiro. */
+  function nyeState() {
+    if (get("hail-nye-enabled", "1") === "0") return "off";
+    if (/[?&]nye=1(?:&|$)/.test(window.location.search)) return "preview";
+    var now = new Date();
+    if ((now.getMonth() === 11 && now.getDate() >= 26) ||
+      (now.getMonth() === 0 && now.getDate() <= 6)) return "on";
+    return "off";
+  }
+
+  function apply() {
+    var root = document.documentElement;
+    if (get("hail-textsize", "normal") === "grande") root.setAttribute("data-textsize", "grande");
+    else root.removeAttribute("data-textsize");
+    if (get("hail-reduce-motion", "0") === "1") root.setAttribute("data-reduce-motion", "1");
+    else root.removeAttribute("data-reduce-motion");
+    var dark = get("hail-theme", "claro") === "escuro";
+    if (dark) root.setAttribute("data-theme", "escuro");
+    else root.removeAttribute("data-theme");
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute("content", dark ? "#121418" : "#FFFFFF");
+    root.setAttribute("data-nye-state", nyeState());
+  }
+
+  apply();
+  window.HailPrefs = { KEYS: KEYS, get: get, set: set, clearAll: clearAll, apply: apply };
+})();
+
+</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "name": "Hail Games",
+        "url": "https://hailgames.pages.dev/",
+        "alternateName": "@hail-games1",
+        "inLanguage": "pt-BR",
+        "description": "Blog do canal Hail Games: jogos de console e PC no Android, com método e aparelho somente quando o vídeo informa."
+      },
+      {
+        "@type": "Blog",
+        "name": "Hail Games",
+        "url": "https://hailgames.pages.dev/",
+        "inLanguage": "pt-BR",
+        "publisher": { "@type": "Organization", "name": "Hail Games", "url": "https://youtube.com/@hail-games1" },
+        "about": "Ports nativos, Machlator LD, Lemon Native, Bachata S4, hakuX e navegador no Android"
+      }
+    ]
+  }
+  </script>
+</head>
+<body class="home-page paper-page">
+  <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">
+        <span class="logo-mark" aria-hidden="true">H</span>
+        <span class="logo-text">Hail Games</span>
+      </a>
+      <nav class="main-nav" aria-label="Navegação principal">
+        <a href="#inicio">Início</a>
+        <a href="#artigos">Artigos</a>
+        <a href="#catalogo">Jogos testados</a>
+        <a href="#sobre">Sobre</a>
+        <a class="btn-nav-yt" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube</a>
+      </nav>
+      <button class="search-open" type="button" data-search-open aria-haspopup="dialog" aria-label="Buscar no site (Ctrl K)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="search-open-label">Buscar</span>
+        <kbd class="search-open-kbd" aria-hidden="true">Ctrl K</kbd>
+      </button>
+      <button class="menu-toggle" type="button" data-menu-toggle aria-expanded="false" aria-controls="menu-mobile" aria-label="Abrir menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </div>
+    <nav class="mobile-nav" id="menu-mobile" data-mobile-nav aria-label="Menu móvel">
+      <a href="#inicio">Início</a>
+      <a href="#artigos">Artigos</a>
+      <a href="#catalogo">Jogos testados</a>
+      <a href="#sobre">Sobre</a>
+      <a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a>
+    </nav>
+  </header>
+
+  <main id="conteudo" tabindex="-1">
+    <!-- DESTAQUE: último teste -->
+    <section class="hero" id="inicio">
+      <div class="container hero-inner">
+        <div class="hero-copy">
+          <!-- Greeting de ano novo (janela 26/12–06/01): dentro da janela a
+               build entrega o <p> já visível com o texto (primeiro paint já é
+               o layout final — zero CLS); fora dela nasça hidden e vazio
+               (js/nye.js + prefs.js assumem; ?nye=1 é prévia). -->
+          <p class="nye-greet-line nye-greet" data-nye-greet>Boas entradas 2027</p>
+          <h1>Sonic Rush roda no Android sem emulador</h1>
+        </div>
+        <div class="hero-text">
+          <p class="hero-lead">O clássico do Nintendo DS ganhou um port nativo, o <strong>Sonic Rush Rescreened</strong>, que junta as duas telas em uma só. Gravei rodando no Snapdragon 888+ e deixei aqui os requisitos, o passo a passo e o link oficial pra baixar.</p>
+          <div class="hero-ctas">
+            <a class="btn btn-home-primary" href="https://www.youtube.com/watch?v=zvUGD0IX828" target="_blank" rel="noopener">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1 1 0 0 0 0-1.76L9.56 4.26A1 1 0 0 0 8 5.14Z"/></svg>
+              Assistir ao teste
+            </a>
+            <a class="text-link" href="posts/sonic-rush-rescreened-android.html">Ler o artigo e baixar</a>
+          </div>
+          <p class="hero-meta"><span>Último teste</span><span>27 de dezembro de 2026</span><span>por Hail Games</span></p>
+          <ul class="hero-stats" aria-label="Números do canal">
+            <li><b>316</b> vídeos no canal</li>
+            <li><b>1,75 mil</b> inscritos</li>
+            <li><b data-games-count>28</b> jogos testados</li>
+          </ul>
+        </div>
+
+        <div class="hero-media">
+          <a class="media-link" href="https://www.youtube.com/watch?v=zvUGD0IX828" target="_blank" rel="noopener" aria-label="Testado no 888+ — assistir ao vídeo de Sonic Rush no Android no YouTube">
+            <!-- Capa do hero auto-hospedada (cópias das variantes públicas do
+                 vídeo do canal): a conexão com i.ytimg.com custava ~0,8–1s no
+                 LCP; aqui a imagem vem do mesmo domínio do documento.
+                 og:image continua a variante maxres do YouTube. -->
+            <img src="assets/covers/hero-zvUGD0IX828-sddefault.jpg"
+                 srcset="assets/covers/hero-zvUGD0IX828-mqdefault.jpg 320w, assets/covers/hero-zvUGD0IX828-hqdefault.jpg 480w, assets/covers/hero-zvUGD0IX828-sddefault.jpg 640w"
+                 sizes="(min-width:920px) calc((min(1180px, 100vw - 2.5rem) - 3.2rem) * 5.6 / 12), calc(100vw - 2.5rem)"
+                 width="1280" height="720" fetchpriority="high" decoding="async" alt="Sonic Rush rodando no Android em tela cheia, sem emulador">
+            <span class="stamp" aria-hidden="true">Testado no 888+</span>
+            <span class="play-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72c0 .8.87 1.3 1.56.88l10.5-6.86a1 1 0 0 0 0-1.76L9.56 4.26A1 1 0 0 0 8 5.14Z"/></svg>
+            </span>
+          </a>
+          <p class="ficha-capa"><span>Sonic Rush</span><span>port nativo sem emulador</span><span>testado no Snapdragon 888+</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ARTIGOS -->
+    <section class="section" id="artigos" aria-labelledby="titulo-artigos">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="titulo-artigos">Últimos artigos</h2>
+          <p>O que eu descobri testando cada jogo no celular — e o que ainda não sei.</p>
+        </div>
+        <div class="toolbar" role="search">
+          <div class="search-box">
+            <label for="article-search">
+              <span class="sr-only">Buscar nos artigos</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </label>
+            <input class="search-input" type="search" id="article-search" placeholder="Buscar nos artigos" autocomplete="off">
+          </div>
+          <div class="filter-row" id="article-filters" role="group" aria-label="Filtrar artigos por categoria"></div>
+        </div>
+        <p class="result-count" id="article-count" aria-live="polite"></p>
+        <noscript><p>Ative o JavaScript para pesquisar e filtrar os artigos.</p></noscript>
+        <div class="grid grid-3" id="articles-grid"></div>
+        <div class="empty-state" id="articles-empty" hidden>
+          <h3>Nenhum artigo encontrado</h3>
+          <p>Tente outra palavra-chave ou limpe o filtro de categoria.</p>
+          <button class="btn btn-ghost btn-small" type="button" id="articles-reset">Limpar busca e filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- CATÁLOGO -->
+    <section class="section section-alt" id="catalogo" aria-labelledby="titulo-catalogo">
+      <div class="container">
+        <div class="section-head">
+          <h2 id="titulo-catalogo">Jogos que já testei</h2>
+          <p><span data-games-count>28</span> jogos com vídeo no canal. O método e o aparelho aparecem quando o vídeo diz; quando não diz, eu deixo em branco em vez de chutar.</p>
+        </div>
+        <div class="toolbar" role="search">
+          <div class="search-box">
+            <label for="catalog-search">
+              <span class="sr-only">Buscar no catálogo de jogos</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            </label>
+            <input class="search-input" type="search" id="catalog-search" placeholder="Buscar jogo pelo nome" autocomplete="off">
+          </div>
+          <p class="filter-label">Filtrar por método</p>
+          <div class="filter-row" id="catalog-filters" role="group" aria-label="Filtrar catálogo por método"></div>
+        </div>
+        <p class="result-count" id="catalog-count" aria-live="polite"></p>
+        <noscript><p>Ative o JavaScript para pesquisar e filtrar o catálogo.</p></noscript>
+        <div class="grid grid-3" id="catalog-grid"></div>
+        <div class="empty-state" id="catalog-empty" hidden>
+          <h3>Nenhum jogo encontrado</h3>
+          <p>Confira a grafia ou limpe a busca.</p>
+          <button class="btn btn-ghost btn-small" type="button" id="catalog-reset">Limpar busca e filtros</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SOBRE / COMUNIDADE -->
+    <section class="section" id="sobre" aria-labelledby="titulo-sobre">
+      <span id="comunidade" aria-hidden="true"></span>
+      <div class="container about-grid">
+        <div>
+          <h2 id="titulo-sobre">Sobre o Hail Games</h2>
+          <p>Oi! Aqui é o Hail Games. Testo jogos de console e PC no celular e mostro como cada um roda: port nativo, Machlator LD, Lemon Native, Bachata S4, hakuX ou pelo navegador. Já são 316 vídeos no YouTube e 1,75 mil inscritos.</p>
+          <p>Quando o vídeo não fala o método ou o aparelho, eu prefiro dizer “não informado” a inventar. Este blog é onde eu organizo os testes, os links oficiais e, quando o projeto tem, o botão de download.</p>
+          <p>O papo continua no <a href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Telegram</a> e no canal <a href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">Android Ports BR</a> no WhatsApp, onde posto ports, novidades e projetos em andamento.</p>
+          <div class="hero-ctas mt-cta">
+            <a class="btn btn-red" href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">Inscrever no canal</a>
+            <a class="btn btn-ghost" href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Entrar no Telegram</a>
+            <a class="btn btn-whats" href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">Android Ports BR</a>
+          </div>
+        </div>
+        <aside class="about-side">
+          <p class="about-side-title">Feito por uma pessoa</p>
+          <p>Blog leve, sem anúncio e sem enrolação. Se algum link estiver errado ou algum teste tiver mudado, me avisa no Telegram.</p>
+          <p class="about-side-small">O site não distribui jogos, ROMs nem APKs. Os downloads vão direto para o GitHub dos projetos.</p>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <a class="logo" href="index.html">
+            <span class="logo-mark" aria-hidden="true">H</span>
+            <span class="logo-text">Hail Games</span>
+          </a>
+          <p>Testes de jogos de console e PC no celular, feitos por diversão e documentados com honestidade. As imagens são as capas públicas dos vídeos no YouTube.</p>
+        </div>
+        <nav aria-label="Links do site">
+          <h3>Navegação</h3>
+          <ul class="footer-links">
+            <li><a href="#inicio">Início</a></li>
+            <li><a href="#artigos">Artigos</a></li>
+            <li><a href="#catalogo">Jogos testados</a></li>
+            <li><a href="#sobre">Sobre</a></li>
+            <li><a href="configuracoes.html">Configurações</a></li>
+          </ul>
+        </nav>
+        <nav aria-label="Comunidades e canal">
+          <h3>Comunidade</h3>
+          <ul class="footer-links">
+            <li><a href="https://youtube.com/@hail-games1" target="_blank" rel="noopener">YouTube (@hail-games1)</a></li>
+            <li><a href="https://t.me/hailGamesCanal" target="_blank" rel="noopener">Telegram (@hailGamesCanal)</a></li>
+            <li><a href="https://whatsapp.com/channel/0029Vb91CM20wajtfHygh30q" target="_blank" rel="noopener">WhatsApp (Android Ports BR)</a></li>
+          </ul>
+        </nav>
+      </div>
+      <p class="nye-greet-line nye-greet footer-greet" data-nye-greet>Boas entradas 2027</p>
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Hail Games (no ar desde 27/12/2026)</span>
+        <span>Marcas e jogos citados pertencem aos seus respectivos donos. Este site não distribui jogos, ROMs ou APKs.</span>
+      </div>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="Navegação inferior">
+    <a class="bottom-nav-item" href="#inicio" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/></svg>
+      <span>Início</span>
+    </a>
+    <a class="bottom-nav-item" href="configuracoes.html">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h2.8M11.2 6H20M4 12h8.8M17.2 12H20M4 18h.8M9.2 18H20"/><circle cx="9" cy="6" r="2.2"/><circle cx="15" cy="12" r="2.2"/><circle cx="7" cy="18" r="2.2"/></svg>
+      <span>Configurações</span>
+    </a>
+  </nav>
+
+  <script src="js/helpers.js"></script>
+  <script src="js/posts-data.js"></script>
+  <script src="js/catalog-data.js"></script>
+  <script src="js/main.js"></script>
+  <script src="js/supabase-data.js"></script>
+  <script src="js/search.js"></script>
+  <script src="js/nye.js"></script>
+  <script src="js/analytics.js"></script>
+<script type="text/javascript">
+    var app_url = 'https://linkmonetizado.com/';
+    var app_api_token = 'bf8bcb68b540cf2eeb68ce00f3cf8d2d9af3ca10';
+    var app_advert = 3;
+    var app_domains = ["github.com"];
+</script>
+<script src='//linkmonetizado.com/js/full-page-script.js'></script>
+</body>
+</html>
